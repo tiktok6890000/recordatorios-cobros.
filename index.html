@@ -1,106 +1,93 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="author" content="David Monje">
-    <title>Recordatorios de Pago - WhatsApp · David Monje</title>
-    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-    <script>
-        if (typeof XLSX === "undefined") {
-            document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"><\/script>');
-        }
-    </script>
-    <style>
-        :root {
-            --primary: #006837;
-            --primary-dark: #004d29;
-            --accent: #25D366;
-            --bg: #f4f6f9;
-            --card: #ffffff;
-            --text: #1f2937;
-            --border: #e5e7eb;
-        }
-        * { box-sizing: border-box; font-family: "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
-        body { background-color: var(--bg); color: var(--text); margin: 0; padding: 14px; }
-        .container { max-width: 900px; margin: 0 auto; }
-        .header {
-            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
-            color: #ffffff;
-            padding: 18px;
-            border-radius: 12px;
-            margin-bottom: 16px;
-            box-shadow: 0 4px 8px rgba(0,0,0,0.08);
-        }
-        .header h1 { margin: 0 0 4px 0; font-size: 1.35rem; }
-        .header p { margin: 0; font-size: 0.9rem; opacity: 0.92; }
-        .card {
-            background: var(--card);
-            border-radius: 12px;
-            padding: 16px;
-            margin-bottom: 16px;
-            border: 1px solid var(--border);
-            box-shadow: 0 2px 4px rgba(0,0,0,0.04);
-        }
-        label { display: block; font-weight: 600; font-size: 0.92rem; margin-top: 12px; }
-        label:first-child { margin-top: 0; }
-        select, input[type="file"], textarea {
-            width: 100%;
-            padding: 10px;
-            margin-top: 6px;
-            border: 1px solid #cbd5e1;
-            border-radius: 8px;
-            font-size: 0.95rem;
-            background: #ffffff;
-            color: var(--text);
-        }
-        .status-box {
-            margin-top: 10px;
-            padding: 10px 12px;
-            border-radius: 8px;
-            font-size: 0.88rem;
-            font-weight: 600;
-            background: #ecfdf5;
-            color: #065f46;
-            border: 1px solid #a7f3d0;
-        }
-        .status-error {
-            background: #fef2f2;
-            color: #991b1b;
-            border-color: #fecaca;
-        }
-        .stats {
-            font-weight: 700;
-            color: var(--primary-dark);
-            margin-bottom: 12px;
-            font-size: 0.95rem;
-        }
-        .client-list { display: flex; flex-direction: column; gap: 12px; }
-        .client-item {
-            border: 1px solid var(--border);
-            border-radius: 10px;
-            padding: 14px;
-            background: #fafafa;
-        }
-        .client-top {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            flex-wrap: wrap;
-            gap: 10px;
-        }
-        .client-name { font-weight: 700; color: var(--primary-dark); font-size: 1rem; }
-        .client-meta { font-size: 0.84rem; color: #4b5563; margin-top: 3px; }
-        .btn-wa {
-            background: var(--accent);
-            color: #ffffff;
-            text-decoration: none;
-            padding: 9px 14px;
-            border-radius: 8px;
-            font-weight: 700;
-            font-size: 0.86rem;
-            display: inline-block;
-        }
-        .btn-sent { background: #9ca3af !important; }
-        .preview-box {
-            
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="author" content="David Monje">
+  <title>Recordatorios de Pago - WhatsApp · David Monje</title>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; padding: 14px; background: #f3f5f8; color: #1f2937; }
+    .wrap { max-width: 880px; margin: 0 auto; }
+    .top {
+      background: #006837;
+      color: #fff;
+      padding: 16px 18px;
+      border-radius: 12px;
+      margin-bottom: 14px;
+    }
+    .top h1 { margin: 0 0 4px; font-size: 1.25rem; }
+    .top p { margin: 0; font-size: 0.9rem; opacity: 0.92; }
+    .box {
+      background: #fff;
+      border: 1px solid #e5e7eb;
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+    label { display: block; font-weight: 600; margin-top: 12px; font-size: 0.92rem; }
+    label:first-child { margin-top: 0; }
+    input[type="file"], select, textarea {
+      width: 100%;
+      margin-top: 6px;
+      padding: 10px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      font-size: 0.95rem;
+      background: #fff;
+      color: #111827;
+    }
+    .estado {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      background: #ecfdf5;
+      color: #065f46;
+      border: 1px solid #a7f3d0;
+    }
+    .estado.err {
+      background: #fef2f2;
+      color: #991b1b;
+      border-color: #fecaca;
+    }
+    .resumen { font-weight: 700; color: #006837; margin-bottom: 10px; }
+    .tarjeta {
+      border: 1px solid #e5e7eb;
+      border-radius: 10px;
+      padding: 12px;
+      margin-bottom: 10px;
+      background: #fafafa;
+    }
+    .fila {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .nombre { font-weight: 700; color: #004d29; }
+    .datos { font-size: 0.84rem; color: #4b5563; margin-top: 2px; }
+    .btn-wa {
+      display: inline-block;
+      background: #25D366;
+      color: #fff;
+      text-decoration: none;
+      padding: 8px 13px;
+      border-radius: 8px;
+      font-weight: 700;
+      font-size: 0.86rem;
+    }
+    .btn-wa.enviado { background: #9ca3af; }
+    .msg {
+      margin-top: 8px;
+      background: #e7f8ed;
+      border-left: 4px solid #25D366;
+      padding: 9px 10px;
+      border-radius: 6px;
+      font-size: 0.88rem;
+      white-space: pre-line;
+    }
+    .pie { text-align: center; font-size: 0.82rem; color: #6b7
