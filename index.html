@@ -3,6 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="author" content="David Monje">
     <title>Gestión de Cobranza - Recordatorios de Pago</title>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
     <script>
@@ -108,6 +109,13 @@
             color: #111827;
         }
         .stats { font-size: 0.9rem; font-weight: 600; color: var(--primary); margin-bottom: 10px; }
+        .footer {
+            text-align: center;
+            font-size: 0.82rem;
+            color: #6b7280;
+            margin-top: 10px;
+            padding-bottom: 20px;
+        }
     </style>
 </head>
 <body>
@@ -154,6 +162,10 @@
     <div id="resultadosCard" class="card" style="display:none;">
         <div class="stats" id="contadorClientes">0 clientes cargados</div>
         <div class="client-list" id="listaClientes"></div>
+    </div>
+
+    <div class="footer">
+        Creado por David Monje · Sistema de Gestión de Cobranza
     </div>
 </div>
 
