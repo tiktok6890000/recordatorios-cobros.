@@ -118,7 +118,11 @@
 
   <div class="box">
     <label for="archivoExcel">1. Selecciona tu archivo (cobranza.xlsx o .csv)</label>
-    <input type="file" id="archivoExcel" accept="*/*">
+    <input
+      type="file"
+      id="archivoExcel"
+      accept=".xlsx,.xls,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv"
+    >
     <div id="estadoCarga" class="estado">Listo. Selecciona tu archivo Excel para cargar clientes.</div>
 
     <label for="filtroSemanas">2. Filtrar por semanas de atraso</label>
