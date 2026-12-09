@@ -5,10 +5,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="author" content="David Monje">
     <title>Gestión de Cobranza - Recordatorios de Pago</title>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
     <script>
-        if (typeof XLSX === 'undefined') {
-            document.write('<script src="https://unpkg.com/xlsx@0.18.5/dist/xlsx.full.min.js"><\/script>');
+        if (typeof XLSX === "undefined") {
+            document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"><\/script>');
         }
     </script>
     <style>
@@ -21,7 +21,7 @@
             --text: #1f2937;
             --border: #e5e7eb;
         }
-        * { box-sizing: border-box; font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; }
+        * { box-sizing: border-box; font-family: "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
         body { background-color: var(--bg); color: var(--text); margin: 0; padding: 15px; }
         .container { max-width: 900px; margin: 0 auto; }
         .header {
@@ -91,14 +91,6 @@
         .client-top { display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 8px; }
         .client-name { font-weight: 700; font-size: 1.05rem; color: var(--primary-dark); }
         .client-meta { font-size: 0.85rem; color: #4b5563; }
-        .badge {
-            background: #dcfce7;
-            color: #166534;
-            padding: 3px 8px;
-            border-radius: 6px;
-            font-size: 0.8rem;
-            font-weight: 600;
-        }
         .preview-box {
             background: #e7f8ed;
             border-left: 4px solid var(--accent);
@@ -128,11 +120,11 @@
 
     <div class="card">
         <div class="controls">
-            <button class="btn btn-outline" onclick="descargarPlantilla()">📥 Descargar Plantilla Excel</button>
+            <button type="button" class="btn btn-outline" onclick="descargarPlantilla()">📥 Descargar Plantilla Excel</button>
         </div>
 
         <label for="excelFile">1. Selecciona tu archivo Excel (.xlsx o .csv):</label>
-        <input type="file" id="excelFile" accept=".xlsx, .xls, .csv">
+        <input type="file" id="excelFile" accept=".xlsx,.xls,.csv,*/*">
         <div id="estadoArchivo" class="status-msg"></div>
 
         <label for="filtroSemanas">Filtrar por Semanas de Atraso:</label>
@@ -170,35 +162,196 @@
 </div>
 
 <script>
-    let clientesData = [];
+(function() {
+    var clientesData = [];
 
-    const plantillas = {
-        preventivo: `Hola *{nombre}*, ¡esperamos que estés teniendo un excelente día! 👋\n\nTe enviamos un cordial recordatorio de que tu pago por *L {monto}* (saldo financiado: *L {saldo}*) corresponde al día de *{dia}*.\n\nRecuerda realizar tu abono a tiempo para mantener tu historial impecable y evitar cargos por mora. Si ya realizaste tu pago, por favor haz caso omiso a este mensaje. ¡Muchas gracias!`,
-        
-        atraso_leve: `Hola *{nombre}*, te saludamos cordialmente. 👋\n\nNotamos que tu cuenta presenta un monto vencido de *L {monto}* con *{semanas} semana(s)* de atraso (saldo financiado: *L {saldo}*).\n\nTe invitamos a ponerte al día el día de *{dia}* para evitar que se sigan generando intereses moratorios y conservar tus beneficios activos. ¿A qué hora podríamos contar con tu abono? Quedamos atentos.`,
-        
-        promesa: `Hola *{nombre}*, ¡buen día! 👋\n\nTe escribimos para darte seguimiento amable a tu compromiso de pago por *L {monto}* acordado para el día de *{dia}* (saldo financiado: *L {saldo}*).\n\nAgradecemos mucho tu puntualidad y responsabilidad. Cualquier consulta estamos a la orden.`,
+    var plantillas = {
+        preventivo: [
+            "Hola *{nombre}*, ¡esperamos que estés teniendo un excelente día! 👋",
+            "",
+            "Te enviamos un cordial recordatorio de que tu pago por *L {monto}* (saldo financiado: *L {saldo}*) corresponde al día de *{dia}*.",
+            "",
+            "Recuerda realizar tu abono a tiempo para mantener tu historial impecable y evitar cargos por mora. Si ya realizaste tu pago, por favor haz caso omiso a este mensaje. ¡Muchas gracias!"
+        ].join("\n"),
 
-        embargo: `⚠️ *NOTIFICACIÓN URGENTE DE COBRO JUDICIAL Y EMBARGO* ⚠️\n\nEstimado(a) *{nombre}*:\n\nSu cuenta registra *{semanas} semana(s)* de atraso con un monto vencido de *L {monto}* y un saldo financiado total de *L {saldo}*. Ante el incumplimiento reiterado de pago, su expediente ha sido turnado al *Departamento Legal* para iniciar la demanda ejecutiva y diligencia de *EMBARGO DE BIENES Y SALARIO* conforme a ley.\n\nCuenta con un plazo máximo e improrrogable hasta el día de *{dia}* para realizar el pago correspondiente y detener el proceso judicial en su domicilio o lugar de trabajo.\n\nEnvíe su comprobante de pago por este medio de inmediato.`
+        atraso_leve: [
+            "Hola *{nombre}*, te saludamos cordialmente. 👋",
+            "",
+            "Notamos que tu cuenta presenta un monto vencido de *L {monto}* con *{semanas} semana(s)* de atraso (saldo financiado: *L {saldo}*).",
+            "",
+            "Te invitamos a ponerte al día el día de *{dia}* para evitar que se sigan generando intereses moratorios y conservar tus beneficios activos. ¿A qué hora podríamos contar con tu abono? Quedamos atentos."
+        ].join("\n"),
+
+        promesa: [
+            "Hola *{nombre}*, ¡buen día! 👋",
+            "",
+            "Te escribimos para darte seguimiento amable a tu compromiso de pago por *L {monto}* acordado para el día de *{dia}* (saldo financiado: *L {saldo}*).",
+            "",
+            "Agradecemos mucho tu puntualidad y responsabilidad. Cualquier consulta estamos a la orden."
+        ].join("\n"),
+
+        embargo: [
+            "⚠️ *NOTIFICACIÓN URGENTE DE COBRO JUDICIAL Y EMBARGO* ⚠️",
+            "",
+            "Estimado(a) *{nombre}*:",
+            "",
+            "Su cuenta registra *{semanas} semana(s)* de atraso con un monto vencido de *L {monto}* y un saldo financiado total de *L {saldo}*. Ante el incumplimiento reiterado de pago, su expediente ha sido turnado al *Departamento Legal* para iniciar la demanda ejecutiva y diligencia de *EMBARGO DE BIENES Y SALARIO* conforme a ley.",
+            "",
+            "Cuenta con un plazo máximo e improrrogable hasta el día de *{dia}* para realizar el pago correspondiente y detener el proceso judicial en su domicilio o lugar de trabajo.",
+            "",
+            "Envíe su comprobante de pago por este medio de inmediato."
+        ].join("\n")
     };
 
-    window.onload = () => {
-        document.getElementById('plantillaTexto').value = plantillas.preventivo;
-    };
-
-    function mostrarEstado(texto, esError = false) {
-        const el = document.getElementById('estadoArchivo');
-        el.style.display = 'block';
-        el.style.background = esError ? '#fef2f2' : '#e7f8ed';
-        el.style.color = esError ? '#991b1b' : '#166534';
+    function mostrarEstado(texto, esError) {
+        var el = document.getElementById("estadoArchivo");
+        el.style.display = "block";
+        el.style.background = esError ? "#fef2f2" : "#e7f8ed";
+        el.style.color = esError ? "#991b1b" : "#166534";
         el.textContent = texto;
     }
 
-    function actualizarPlantilla() {
-        const tipo = document.getElementById('tipoMensaje').value;
-        document.getElementById('plantillaTexto').value = plantillas[tipo];
-        renderizarLista();
-    }
+    window.actualizarPlantilla = function() {
+        var tipo = document.getElementById("tipoMensaje").value;
+        document.getElementById("plantillaTexto").value = plantillas[tipo] || "";
+        window.renderizarLista();
+    };
 
     function formatearTelefonoHN(tel) {
-        if (!tel) return
+        if (!tel) return "";
+        var limpio = String(tel).replace(/\D/g, "");
+        if (limpio.length === 8) return "504" + limpio;
+        if (limpio.indexOf("504") === 0 && limpio.length === 11) return limpio;
+        return limpio;
+    }
+
+    function obtenerClientesFiltrados() {
+        var filtro = document.getElementById("filtroSemanas").value;
+        if (filtro === "todos") return clientesData;
+        if (filtro === "7mas") return clientesData.filter(function(c) { return c.semanasNum >= 7; });
+        var objetivo = Number(filtro);
+        return clientesData.filter(function(c) { return c.semanasNum === objetivo; });
+    }
+
+    function generarMensaje(cliente) {
+        var texto = document.getElementById("plantillaTexto").value;
+        return texto
+            .replace(/\{nombre\}/gi, cliente.nombre)
+            .replace(/\{monto\}/gi, cliente.monto)
+            .replace(/\{saldo\}/gi, cliente.saldo)
+            .replace(/\{semanas\}/gi, cliente.semanas)
+            .replace(/\{dia\}/gi, cliente.dia);
+    }
+
+    window.renderizarLista = function() {
+        var card = document.getElementById("resultadosCard");
+        var lista = document.getElementById("listaClientes");
+        var contador = document.getElementById("contadorClientes");
+
+        if (clientesData.length === 0) {
+            card.style.display = "none";
+            return;
+        }
+
+        var filtrados = obtenerClientesFiltrados();
+        var selectFiltro = document.getElementById("filtroSemanas");
+        var etiquetaFiltro = selectFiltro.options[selectFiltro.selectedIndex].text;
+
+        card.style.display = "block";
+        contador.textContent = "✅ Mostrando " + filtrados.length + " de " + clientesData.length + " clientes (" + etiquetaFiltro + ")";
+        lista.innerHTML = "";
+
+        if (filtrados.length === 0) {
+            lista.innerHTML = '<div class="client-meta">No hay clientes que coincidan con este filtro.</div>';
+            return;
+        }
+
+        filtrados.forEach(function(cliente, index) {
+            var mensajeFinal = generarMensaje(cliente);
+            var urlWhatsapp = "https://wa.me/" + cliente.telefono + "?text=" + encodeURIComponent(mensajeFinal);
+
+            var item = document.createElement("div");
+            item.className = "client-item";
+            item.innerHTML =
+                '<div class="client-top">' +
+                    '<div>' +
+                        '<div class="client-name">' + (index + 1) + ". " + cliente.nombre + '</div>' +
+                        '<div class="client-meta">📱 +' + cliente.telefono + " | 💰 Monto: L " + cliente.monto + " | 🏦 Saldo: L " + cliente.saldo + " | ⏳ Sem: " + cliente.semanas + '</div>' +
+                    '</div>' +
+                    '<a href="' + urlWhatsapp + '" target="_blank" rel="noopener noreferrer" class="btn btn-whatsapp" onclick="marcarEnviado(this)">Enviar WhatsApp 📤</a>' +
+                '</div>' +
+                '<div class="preview-box"></div>';
+            item.querySelector(".preview-box").textContent = mensajeFinal;
+            lista.appendChild(item);
+        });
+    };
+
+    window.marcarEnviado = function(boton) {
+        boton.classList.add("btn-sent");
+        boton.textContent = "Enviado ✔";
+    };
+
+    window.descargarPlantilla = function() {
+        if (typeof XLSX === "undefined") {
+            mostrarEstado("No cargó la librería XLSX para generar la plantilla.", true);
+            return;
+        }
+        var datosEjemplo = [
+            { Nombre: "KATERINE MICHEL ULLOA MARTINEZ", Telefono: 92777286, Semanas: 2, Monto: 1224, "Saldo total/financiado": 20031 },
+            { Nombre: "OSEAS ORIEL PONCE MURILLO", Telefono: 32789066, Semanas: 7, Monto: 6628, "Saldo total/financiado": 21518 }
+        ];
+        var ws = XLSX.utils.json_to_sheet(datosEjemplo);
+        var wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, "Clientes");
+        XLSX.writeFile(wb, "cobranza.xlsx");
+    };
+
+    function procesarArchivo(file) {
+        if (!file) return;
+        if (typeof XLSX === "undefined") {
+            mostrarEstado("Error: No cargó XLSX. Si usas Brave, baja los escudos para este sitio o revisa tu conexión.", true);
+            return;
+        }
+
+        mostrarEstado('Leyendo "' + file.name + '"...');
+
+        var reader = new FileReader();
+        reader.onerror = function() {
+            mostrarEstado("No se pudo leer el archivo. Guárdalo en la carpeta Descargas del teléfono y vuelve a tocarlo.", true);
+        };
+        reader.onload = function(event) {
+            try {
+                var data = new Uint8Array(event.target.result);
+                var workbook = XLSX.read(data, { type: "array" });
+                var firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+                var rows = XLSX.utils.sheet_to_json(firstSheet, { defval: "" });
+
+                clientesData = rows.map(function(row) {
+                    var nombre = row["Nombre"] || row["NOMBRE"] || row["Cliente"] || row["CLIENTE"] || "Cliente";
+                    var telefonoRaw = row["Telefono"] || row["TELEFONO"] || row["Teléfono"] || row["Celular"] || row["CELULAR"] || "";
+                    var monto = row["Monto"] || row["MONTO"] || row["Saldo"] || row["SALDO"] || row["Pago"] || "0";
+                    var saldoFinanciado = row["Saldo total/financiado"] || row["SALDO TOTAL/FINANCIADO"] || row["Saldo financiado"] || row["Saldo Total"] || monto;
+                    var semanasRaw = row["Semanas"] || row["SEMANAS"] || row["Atraso"] || "0";
+                    var semanasNum = parseFloat(String(semanasRaw).replace(/[^\d.-]/g, ""));
+                    var dia = row["Dia"] || row["DIA"] || row["Día"] || row["Fecha"] || "hoy";
+
+                    return {
+                        nombre: String(nombre).trim(),
+                        telefono: formatearTelefonoHN(telefonoRaw),
+                        monto: String(monto).trim(),
+                        saldo: String(saldoFinanciado).trim(),
+                        semanas: String(semanasRaw).trim(),
+                        semanasNum: isNaN(semanasNum) ? 0 : semanasNum,
+                        dia: String(dia).trim()
+                    };
+                }).filter(function(c) { return c.telefono.length >= 8; });
+
+                if (clientesData.length === 0) {
+                    mostrarEstado('Se leyó "' + file.name + '" (' + rows.length + " filas), pero no se encontraron teléfonos válidos.", true);
+                } else {
+                    mostrarEstado('Archivo "' + file.name + '" cargado: ' + clientesData.length + " clientes listos.");
+                }
+
+                window.renderizarLista();
+            } catch (err) {
+                mostrarEstado("Error al leer el Excel: " + err.message, true
