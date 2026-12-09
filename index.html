@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Gestión de Cobranza - WhatsApp</title>
+    <title>Gestión de Cobranza - Recordatorios de Pago</title>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
     <style>
         :root {
@@ -23,50 +23,11 @@
             color: white;
             padding: 20px;
             border-radius: 12px;
-            margin-bottom: 18px;
+            margin-bottom: 20px;
             box-shadow: 0 4px 6px rgba(0,0,0,0.1);
-            transition: background 0.3s ease;
         }
         .header h1 { margin: 0 0 5px 0; font-size: 1.4rem; }
         .header p { margin: 0; font-size: 0.9rem; opacity: 0.9; }
-
-        /* Pestañas */
-        .tabs {
-            display: grid;
-            grid-template-columns: repeat(3, 1fr);
-            gap: 8px;
-            margin-bottom: 18px;
-        }
-        .tab-btn {
-            padding: 12px 10px;
-            border: 2px solid var(--border);
-            background: var(--card);
-            color: var(--text);
-            border-radius: 10px;
-            font-weight: 700;
-            font-size: 0.88rem;
-            cursor: pointer;
-            text-align: center;
-            transition: all 0.2s ease;
-            box-shadow: 0 2px 4px rgba(0,0,0,0.04);
-        }
-        .tab-btn:hover { border-color: #9ca3af; }
-        .tab-btn.active-preventivo {
-            background: #006837;
-            color: white;
-            border-color: #006837;
-        }
-        .tab-btn.active-atraso {
-            background: #d97706;
-            color: white;
-            border-color: #d97706;
-        }
-        .tab-btn.active-embargo {
-            background: #b91c1c;
-            color: white;
-            border-color: #b91c1c;
-        }
-
         .card {
             background: var(--card);
             border-radius: 12px;
@@ -90,9 +51,9 @@
             transition: opacity 0.2s;
         }
         .btn:hover { opacity: 0.9; }
+        .btn-primary { background-color: var(--primary); color: white; }
         .btn-outline { background-color: transparent; border: 1px solid var(--primary); color: var(--primary); }
         .btn-whatsapp { background-color: var(--accent); color: white; padding: 8px 14px; font-size: 0.85rem; }
-        .btn-embargo { background-color: #b91c1c; color: white; padding: 8px 14px; font-size: 0.85rem; }
         .btn-sent { background-color: #9ca3af !important; }
         select, input[type="file"], textarea {
             width: 100%;
@@ -114,111 +75,4 @@
             gap: 10px;
         }
         .client-top { display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 8px; }
-        .client-name { font-weight: 700; font-size: 1.05rem; color: #111827; }
-        .client-meta { font-size: 0.85rem; color: #4b5563; }
-        .preview-box {
-            background: #e7f8ed;
-            border-left: 4px solid var(--accent);
-            padding: 10px;
-            border-radius: 6px;
-            font-size: 0.88rem;
-            white-space: pre-line;
-            color: #111827;
-        }
-        .preview-box.embargo-box {
-            background: #fef2f2;
-            border-left: 4px solid #b91c1c;
-        }
-        .stats { font-size: 0.9rem; font-weight: 600; color: var(--primary); margin-bottom: 10px; }
-    </style>
-</head>
-<body>
-
-<div class="container">
-    <div class="header" id="mainHeader">
-        <h1 id="headerTitle">📲 Gestión de Cobranza - Recordatorios</h1>
-        <p id="headerSubtitle">Carga tu cartera en Excel y envía notificaciones personalizadas por WhatsApp</p>
-    </div>
-
-    <!-- 3 PESTAÑAS DE GESTIÓN -->
-    <div class="tabs">
-        <button class="tab-btn active-preventivo" id="tab-preventivo" onclick="seleccionarTab('preventivo')">
-            🟢 1. Recordatorio
-        </button>
-        <button class="tab-btn" id="tab-atraso" onclick="seleccionarTab('atraso')">
-            🟠 2. Atraso / Promesa
-        </button>
-        <button class="tab-btn" id="tab-embargo" onclick="seleccionarTab('embargo')">
-            🔴 3. Embargos
-        </button>
-    </div>
-
-    <div class="card">
-        <div class="controls">
-            <button class="btn btn-outline" id="btnPlantilla" onclick="descargarPlantilla()">📥 Descargar Plantilla Excel</button>
-        </div>
-
-        <label for="excelFile">1. Selecciona tu archivo Excel (.xlsx o .csv):</label>
-        <input type="file" id="excelFile" accept=".xlsx, .xls, .csv">
-
-        <div id="subtipoContainer" style="display:none;">
-            <label for="subtipoMensaje">Variante de Atraso:</label>
-            <select id="subtipoMensaje" onchange="cambiarSubtipo()">
-                <option value="atraso_leve">Atraso Leve (Evitar recargos)</option>
-                <option value="promesa">Seguimiento de Promesa de Pago</option>
-            </select>
-        </div>
-
-        <label for="plantillaTexto">2. Plantilla del Mensaje (puedes editarla antes de enviar):</label>
-        <textarea id="plantillaTexto" rows="7" oninput="renderizarLista()"></textarea>
-        <small style="color: #6b7280;">Variables disponibles: <b>{nombre}</b>, <b>{monto}</b>, <b>{semanas}</b>, <b>{dia}</b></small>
-    </div>
-
-    <div id="resultadosCard" class="card" style="display:none;">
-        <div class="stats" id="contadorClientes">0 clientes cargados</div>
-        <div class="client-list" id="listaClientes"></div>
-    </div>
-</div>
-
-<script>
-    let clientesData = [];
-    let tabActual = 'preventivo';
-
-    const plantillas = {
-        preventivo: `Hola *{nombre}*, ¡esperamos que estés teniendo un excelente día! 👋\n\nTe enviamos un cordial recordatorio de que tu pago semanal por *L {monto}* vence el día de *{dia}*.\n\nRecuerda realizar tu abono a tiempo para mantener tu historial impecable y evitar cargos por mora. Si ya realizaste tu pago, por favor haz caso omiso a este mensaje. ¡Muchas gracias!`,
-        
-        atraso_leve: `Hola *{nombre}*, te saludamos cordialmente. 👋\n\nNotamos que tu cuenta presenta un saldo pendiente de *L {monto}* ({semanas} semana(s) de atraso).\n\nTe invitamos a ponerte al día el día de *{dia}* para evitar que se sigan generando intereses moratorios y conservar tus beneficios activos. ¿A qué hora podríamos contar con tu abono? Quedamos atentos.`,
-        
-        promesa: `Hola *{nombre}*, ¡buen día! 👋\n\nTe escribimos para darte seguimiento amable a tu compromiso de pago por *L {monto}* acordado para el día de *{dia}*.\n\nAgradecemos mucho tu puntualidad y responsabilidad. Cualquier consulta estamos a la orden.`,
-
-        embargo: `⚠️ *NOTIFICACIÓN URGENTE DE COBRO JUDICIAL Y EMBARGO* ⚠️\n\nEstimado(a) *{nombre}*:\n\nSu cuenta presenta un atraso crítico de *{semanas} semana(s)* con un saldo vencido de *L {monto}*. Debido a la falta de pago y al incumplimiento de los avisos anteriores, su expediente ha sido turnado al *Departamento Legal* para iniciar la demanda ejecutiva y diligencia de *EMBARGO DE BIENES Y SALARIO* conforme a ley.\n\nCuenta con un plazo máximo e improrrogable hasta el día de *{dia}* para liquidar el saldo pendiente o formalizar un convenio de pago inmediato y detener el proceso judicial en su domicilio o lugar de trabajo.\n\nComuníquese de inmediato por este medio con su comprobante de pago.`
-    };
-
-    window.onload = () => {
-        seleccionarTab('preventivo');
-    };
-
-    function seleccionarTab(tab) {
-        tabActual = tab;
-
-        // Resetear estilos de pestañas
-        document.getElementById('tab-preventivo').className = 'tab-btn';
-        document.getElementById('tab-atraso').className = 'tab-btn';
-        document.getElementById('tab-embargo').className = 'tab-btn';
-
-        const header = document.getElementById('mainHeader');
-        const title = document.getElementById('headerTitle');
-        const subtipoContainer = document.getElementById('subtipoContainer');
-
-        if (tab === 'preventivo') {
-            document.getElementById('tab-preventivo').classList.add('active-preventivo');
-            header.style.background = 'linear-gradient(135deg, #006837, #004d29)';
-            title.textContent = '🟢 Recordatorios de Pago - WhatsApp';
-            subtipoContainer.style.display = 'none';
-            document.getElementById('plantillaTexto').value = plantillas.preventivo;
-        } else if (tab === 'atraso') {
-            document.getElementById('tab-atraso').classList.add('active-atraso');
-            header.style.background = 'linear-gradient(135deg, #d97706, #b45309)';
-            title.textContent = '🟠 Gestión de Atraso y Promesas';
-            subtipoContainer.style.display = 'block';
-            
+        .
