@@ -100,4 +100,268 @@
     .msg {
       margin-top: 8px;
       background: #e7f8ed;
-      border-left:
+      border-left: 4px solid var(--accent);
+      padding: 9px 10px;
+      border-radius: 6px;
+      font-size: 0.88rem;
+      white-space: pre-line;
+    }
+    .pie { text-align: center; font-size: 0.82rem; color: #6b7280; padding: 8px 0 18px; }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <h1>📲 Recordatorios de Pago - WhatsApp · David Monje</h1>
+    <p>Carga tu cartera en Excel y envía recordatorios personalizados en segundos</p>
+  </div>
+
+  <div class="box">
+    <label for="archivoExcel">1. Selecciona tu archivo (cobranza.xlsx o .csv)</label>
+    <input type="file" id="archivoExcel" accept="*/*">
+    <div id="estadoCarga" class="estado">Listo. Selecciona tu archivo Excel para cargar clientes.</div>
+
+    <label for="filtroSemanas">2. Filtrar por semanas de atraso</label>
+    <select id="filtroSemanas">
+      <option value="todos">Todas las semanas</option>
+      <option value="2">2 semanas</option>
+      <option value="3">3 semanas</option>
+      <option value="4">4 semanas</option>
+      <option value="5">5 semanas</option>
+      <option value="6">6 semanas</option>
+      <option value="7mas">7 semanas o más</option>
+    </select>
+
+    <label for="tipoPlantilla">3. Tipo de recordatorio</label>
+    <select id="tipoPlantilla">
+      <option value="preventivo">Recordatorio Amable (Pago de la semana / Hoy vence)</option>
+      <option value="atraso_leve">Recordatorio de Atraso Leve (Evitar recargos)</option>
+      <option value="promesa">Seguimiento de Promesa de Pago</option>
+      <option value="embargo">Embargos (Notificación Fuerte de Cobro y Embargo)</option>
+    </select>
+
+    <label for="textoPlantilla">4. Plantilla del mensaje (editable)</label>
+    <textarea id="textoPlantilla" rows="6"></textarea>
+    <small style="color:#6b7280;">Variables: <b>{nombre}</b>, <b>{monto}</b>, <b>{saldo}</b>, <b>{semanas}</b>, <b>{dia}</b></small>
+  </div>
+
+  <div id="panelLista" class="box" style="display:none;">
+    <div id="resumenLista" class="resumen"></div>
+    <div id="contenedorClientes"></div>
+  </div>
+
+  <div class="pie">Creado por David Monje · Sistema de Gestión de Cobranza</div>
+</div>
+
+<script>
+(function () {
+  var clientes = [];
+
+  var plantillas = {
+    preventivo: [
+      "Hola *{nombre}*, ¡esperamos que estés teniendo un excelente día! 👋",
+      "",
+      "Te enviamos un cordial recordatorio de que tu pago por *L {monto}* (saldo financiado: *L {saldo}*) corresponde al día de *{dia}*.",
+      "",
+      "Recuerda realizar tu abono a tiempo para mantener tu historial impecable y evitar cargos por mora. ¡Muchas gracias!"
+    ].join("\n"),
+
+    atraso_leve: [
+      "Hola *{nombre}*, te saludamos cordialmente. 👋",
+      "",
+      "Notamos que tu cuenta presenta un monto vencido de *L {monto}* con *{semanas} semana(s)* de atraso (saldo financiado: *L {saldo}*).",
+      "",
+      "Te invitamos a ponerte al día el día de *{dia}* para evitar que se sigan generando intereses moratorios y conservar tus beneficios activos. Quedamos atentos."
+    ].join("\n"),
+
+    promesa: [
+      "Hola *{nombre}*, ¡buen día! 👋",
+      "",
+      "Te escribimos para darte seguimiento amable a tu compromiso de pago por *L {monto}* acordado para el día de *{dia}* (saldo financiado: *L {saldo}*).",
+      "",
+      "Agradecemos mucho tu puntualidad y responsabilidad."
+    ].join("\n"),
+
+    embargo: [
+      "⚠️ *NOTIFICACIÓN URGENTE DE COBRO JUDICIAL Y EMBARGO* ⚠️",
+      "",
+      "Estimado(a) *{nombre}*:",
+      "",
+      "Su cuenta registra *{semanas} semana(s)* de atraso con un monto vencido de *L {monto}* y un saldo financiado total de *L {saldo}*. Ante el incumplimiento reiterado de pago, su expediente ha sido turnado al *Departamento Legal* para iniciar la demanda ejecutiva y diligencia de *EMBARGO DE BIENES Y SALARIO* conforme a ley.",
+      "",
+      "Cuenta con un plazo máximo e improrrogable hasta el día de *{dia}* para realizar el pago correspondiente y detener el proceso judicial en su domicilio o lugar de trabajo.",
+      "",
+      "Envíe su comprobante de pago por este medio de inmediato."
+    ].join("\n")
+  };
+
+  var inputArchivo = document.getElementById("archivoExcel");
+  var estadoEl = document.getElementById("estadoCarga");
+  var filtroEl = document.getElementById("filtroSemanas");
+  var tipoEl = document.getElementById("tipoPlantilla");
+  var textoEl = document.getElementById("textoPlantilla");
+  var panelEl = document.getElementById("panelLista");
+  var resumenEl = document.getElementById("resumenLista");
+  var listaEl = document.getElementById("contenedorClientes");
+
+  textoEl.value = plantillas.preventivo;
+
+  function setEstado(msg, esError) {
+    estadoEl.textContent = msg;
+    estadoEl.className = esError ? "estado err" : "estado";
+  }
+
+  function normalizarTelefono(raw) {
+    var soloDigitos = String(raw || "").replace(/\D/g, "");
+    if (soloDigitos.length === 8) return "504" + soloDigitos;
+    if (soloDigitos.indexOf("504") === 0 && soloDigitos.length === 11) return soloDigitos;
+    return soloDigitos;
+  }
+
+  function armarMensaje(c) {
+    return textoEl.value
+      .replace(/\{nombre\}/gi, c.nombre)
+      .replace(/\{monto\}/gi, c.monto)
+      .replace(/\{saldo\}/gi, c.saldo)
+      .replace(/\{semanas\}/gi, c.semanas)
+      .replace(/\{dia\}/gi, c.dia);
+  }
+
+  function filtrar() {
+    var val = filtroEl.value;
+    if (val === "todos") return clientes;
+    if (val === "7mas") return clientes.filter(function (c) { return c.semanasNum >= 7; });
+    var objetivo = Number(val);
+    return clientes.filter(function (c) { return c.semanasNum === objetivo; });
+  }
+
+  function pintar() {
+    if (!clientes.length) {
+      panelEl.style.display = "none";
+      return;
+    }
+    var filtrados = filtrar();
+    var etiqueta = filtroEl.options[filtroEl.selectedIndex].text;
+    panelEl.style.display = "block";
+    resumenEl.textContent = "Mostrando " + filtrados.length + " de " + clientes.length + " clientes (" + etiqueta + ")";
+    listaEl.innerHTML = "";
+
+    if (!filtrados.length) {
+      listaEl.innerHTML = '<div class="datos">No hay clientes para ese filtro de semanas.</div>';
+      return;
+    }
+
+    filtrados.forEach(function (c, i) {
+      var cuerpo = armarMensaje(c);
+      var enlace = "https://wa.me/" + c.telefono + "?text=" + encodeURIComponent(cuerpo);
+
+      var card = document.createElement("div");
+      card.className = "tarjeta";
+
+      var fila = document.createElement("div");
+      fila.className = "fila";
+
+      var izq = document.createElement("div");
+      var nom = document.createElement("div");
+      nom.className = "nombre";
+      nom.textContent = (i + 1) + ". " + c.nombre;
+
+      var dat = document.createElement("div");
+      dat.className = "datos";
+      dat.textContent = "+ " + c.telefono + " | Monto: L " + c.monto + " | Saldo: L " + c.saldo + " | Sem: " + c.semanas;
+
+      izq.appendChild(nom);
+      izq.appendChild(dat);
+
+      var btn = document.createElement("a");
+      btn.className = "btn-wa";
+      btn.href = enlace;
+      btn.target = "_blank";
+      btn.rel = "noopener noreferrer";
+      btn.textContent = "Enviar WhatsApp";
+      btn.addEventListener("click", function () {
+        btn.className = "btn-wa enviado";
+        btn.textContent = "Enviado ✔";
+      });
+
+      fila.appendChild(izq);
+      fila.appendChild(btn);
+
+      var preview = document.createElement("div");
+      preview.className = "msg";
+      preview.textContent = cuerpo;
+
+      card.appendChild(fila);
+      card.appendChild(preview);
+      listaEl.appendChild(card);
+    });
+  }
+
+  tipoEl.addEventListener("change", function () {
+    textoEl.value = plantillas[tipoEl.value] || "";
+    pintar();
+  });
+
+  filtroEl.addEventListener("change", pintar);
+  textoEl.addEventListener("input", pintar);
+
+  inputArchivo.addEventListener("change", function (e) {
+    var archivo = e.target.files && e.target.files[0];
+    if (!archivo) {
+      setEstado("No se seleccionó ningún archivo.", true);
+      return;
+    }
+    if (typeof XLSX === "undefined") {
+      setEstado("No cargó la librería XLSX. Revisa tu conexión o desactiva bloqueadores de scripts.", true);
+      return;
+    }
+
+    setEstado("Leyendo " + archivo.name + "...", false);
+
+    var lector = new FileReader();
+    lector.onerror = function () {
+      setEstado("No se pudo leer el archivo. Intenta seleccionarlo desde la carpeta Descargas.", true);
+    };
+    lector.onload = function (ev) {
+      try {
+        var bytes = new Uint8Array(ev.target.result);
+        var libro = XLSX.read(bytes, { type: "array" });
+        var hoja = libro.Sheets[libro.SheetNames[0]];
+        var filas = XLSX.utils.sheet_to_json(hoja, { defval: "" });
+
+        clientes = filas.map(function (r) {
+          var nombre = r.Nombre || r.NOMBRE || r.Cliente || r.CLIENTE || "Cliente";
+          var tel = r.Telefono || r.TELEFONO || r.Teléfono || r.Celular || "";
+          var sem = r.Semanas || r.SEMANAS || r.Atraso || "0";
+          var semNum = parseFloat(String(sem).replace(/[^\d.-]/g, ""));
+          var monto = r.Monto || r.MONTO || r.Pago || "0";
+          var saldo = r["Saldo total/financiado"] || r["SALDO TOTAL/FINANCIADO"] || r.Saldo || monto;
+          var dia = r.Dia || r.DIA || r.Día || "hoy";
+
+          return {
+            nombre: String(nombre).trim(),
+            telefono: normalizarTelefono(tel),
+            semanas: String(sem).trim(),
+            semanasNum: isNaN(semNum) ? 0 : semNum,
+            monto: String(monto).trim(),
+            saldo: String(saldo).trim(),
+            dia: String(dia).trim()
+          };
+        }).filter(function (c) { return c.telefono.length >= 8; });
+
+        if (!clientes.length) {
+          setEstado("Se leyó " + archivo.name + " (" + filas.length + " filas), pero no se encontraron teléfonos válidos.", true);
+        } else {
+          setEstado("Cargados " + clientes.length + " clientes desde " + archivo.name + ".", false);
+        }
+        pintar();
+      } catch (err) {
+        setEstado("Error al leer el archivo: " + err.message, true);
+      }
+    };
+    lector.readAsArrayBuffer(archivo);
+  });
+})();
+</script>
+</body>
+</html>
