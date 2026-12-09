@@ -127,6 +127,17 @@
         <input type="file" id="excelFile" accept=".xlsx, .xls, .csv">
         <div id="estadoArchivo" class="status-msg"></div>
 
+        <label for="filtroSemanas">Filtrar por Semanas de Atraso:</label>
+        <select id="filtroSemanas" onchange="renderizarLista()">
+            <option value="todos">Todas las semanas</option>
+            <option value="2">2 semanas</option>
+            <option value="3">3 semanas</option>
+            <option value="4">4 semanas</option>
+            <option value="5">5 semanas</option>
+            <option value="6">6 semanas</option>
+            <option value="7mas">7 semanas o más</option>
+        </select>
+
         <label for="tipoMensaje">2. Tipo de Recordatorio:</label>
         <select id="tipoMensaje" onchange="actualizarPlantilla()">
             <option value="preventivo">Recordatorio Amable (Pago de la semana / Hoy vence)</option>
@@ -216,7 +227,8 @@
                     const telefonoRaw = row['Telefono'] || row['TELEFONO'] || row['Teléfono'] || row['Celular'] || row['CELULAR'] || '';
                     const monto = row['Monto'] || row['MONTO'] || row['Saldo'] || row['SALDO'] || row['Pago'] || '0';
                     const saldoFinanciado = row['Saldo total/financiado'] || row['SALDO TOTAL/FINANCIADO'] || row['Saldo financiado'] || row['Saldo Total'] || monto;
-                    const semanas = row['Semanas'] || row['SEMANAS'] || row['Atraso'] || '0';
+                    const semanasRaw = row['Semanas'] || row['SEMANAS'] || row['Atraso'] || '0';
+                    const semanasNum = parseFloat(String(semanasRaw).replace(/[^\d.-]/g, ''));
                     const dia = row['Dia'] || row['DIA'] || row['Día'] || row['Fecha'] || 'hoy';
 
                     return {
@@ -225,7 +237,8 @@
                         telefonoOriginal: String(telefonoRaw).trim(),
                         monto: String(monto).trim(),
                         saldo: String(saldoFinanciado).trim(),
-                        semanas: String(semanas).trim(),
+                        semanas: String(semanasRaw).trim(),
+                        semanasNum: isNaN(semanasNum) ? 0 : semanasNum,
                         dia: String(dia).trim()
                     };
                 }).filter(c => c.telefono.length >= 8);
@@ -243,6 +256,14 @@
         };
         reader.readAsArrayBuffer(file);
     });
+
+    function obtenerClientesFiltrados() {
+        const filtro = document.getElementById('filtroSemanas').value;
+        if (filtro === 'todos') return clientesData;
+        if (filtro === '7mas') return clientesData.filter(c => c.semanasNum >= 7);
+        const objetivo = Number(filtro);
+        return clientesData.filter(c => c.semanasNum === objetivo);
+    }
 
     function generarMensaje(cliente) {
         let texto = document.getElementById('plantillaTexto').value;
@@ -264,11 +285,20 @@
             return;
         }
 
+        const filtrados = obtenerClientesFiltrados();
+        const selectFiltro = document.getElementById('filtroSemanas');
+        const etiquetaFiltro = selectFiltro.options[selectFiltro.selectedIndex].text;
+
         card.style.display = 'block';
-        contador.textContent = `✅ ${clientesData.length} clientes listos para enviar recordatorio`;
+        contador.textContent = `✅ Mostrando ${filtrados.length} de ${clientesData.length} clientes (${etiquetaFiltro})`;
         lista.innerHTML = '';
 
-        clientesData.forEach((cliente, index) => {
+        if (filtrados.length === 0) {
+            lista.innerHTML = `<div class="client-meta">No hay clientes que coincidan con "${etiquetaFiltro}".</div>`;
+            return;
+        }
+
+        filtrados.forEach((cliente, index) => {
             const mensajeFinal = generarMensaje(cliente);
             const urlWhatsapp = `https://wa.me/${cliente.telefono}?text=${encodeURIComponent(mensajeFinal)}`;
 
