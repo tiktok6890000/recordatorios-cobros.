@@ -5,6 +5,11 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Gestión de Cobranza - Recordatorios de Pago</title>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script>
+        if (typeof XLSX === 'undefined') {
+            document.write('<script src="https://unpkg.com/xlsx@0.18.5/dist/xlsx.full.min.js"><\/script>');
+        }
+    </script>
     <style>
         :root {
             --primary: #006837;
@@ -64,6 +69,14 @@
             margin-top: 5px;
         }
         label { font-weight: 600; font-size: 0.9rem; display: block; margin-top: 10px; }
+        .status-msg {
+            margin-top: 8px;
+            font-size: 0.88rem;
+            font-weight: 600;
+            padding: 8px 10px;
+            border-radius: 8px;
+            display: none;
+        }
         .client-list { display: flex; flex-direction: column; gap: 12px; }
         .client-item {
             border: 1px solid var(--border);
@@ -112,6 +125,7 @@
 
         <label for="excelFile">1. Selecciona tu archivo Excel (.xlsx o .csv):</label>
         <input type="file" id="excelFile" accept=".xlsx, .xls, .csv">
+        <div id="estadoArchivo" class="status-msg"></div>
 
         <label for="tipoMensaje">2. Tipo de Recordatorio:</label>
         <select id="tipoMensaje" onchange="actualizarPlantilla()">
@@ -119,3 +133,179 @@
             <option value="atraso_leve">Recordatorio de Atraso Leve (Evitar recargos)</option>
             <option value="promesa">Seguimiento de Promesa de Pago</option>
             <option value="embargo">Embargos (Notificación Fuerte de Cobro y Embargo)</option>
+        </select>
+
+        <label for="plantillaTexto">3. Plantilla del Mensaje (puedes editarla antes de enviar):</label>
+        <textarea id="plantillaTexto" rows="7" oninput="renderizarLista()"></textarea>
+        <small style="color: #6b7280;">Variables disponibles: <b>{nombre}</b>, <b>{monto}</b>, <b>{saldo}</b>, <b>{semanas}</b>, <b>{dia}</b></small>
+    </div>
+
+    <div id="resultadosCard" class="card" style="display:none;">
+        <div class="stats" id="contadorClientes">0 clientes cargados</div>
+        <div class="client-list" id="listaClientes"></div>
+    </div>
+</div>
+
+<script>
+    let clientesData = [];
+
+    const plantillas = {
+        preventivo: `Hola *{nombre}*, ¡esperamos que estés teniendo un excelente día! 👋\n\nTe enviamos un cordial recordatorio de que tu pago por *L {monto}* (saldo financiado: *L {saldo}*) corresponde al día de *{dia}*.\n\nRecuerda realizar tu abono a tiempo para mantener tu historial impecable y evitar cargos por mora. Si ya realizaste tu pago, por favor haz caso omiso a este mensaje. ¡Muchas gracias!`,
+        
+        atraso_leve: `Hola *{nombre}*, te saludamos cordialmente. 👋\n\nNotamos que tu cuenta presenta un monto vencido de *L {monto}* con *{semanas} semana(s)* de atraso (saldo financiado: *L {saldo}*).\n\nTe invitamos a ponerte al día el día de *{dia}* para evitar que se sigan generando intereses moratorios y conservar tus beneficios activos. ¿A qué hora podríamos contar con tu abono? Quedamos atentos.`,
+        
+        promesa: `Hola *{nombre}*, ¡buen día! 👋\n\nTe escribimos para darte seguimiento amable a tu compromiso de pago por *L {monto}* acordado para el día de *{dia}* (saldo financiado: *L {saldo}*).\n\nAgradecemos mucho tu puntualidad y responsabilidad. Cualquier consulta estamos a la orden.`,
+
+        embargo: `⚠️ *NOTIFICACIÓN URGENTE DE COBRO JUDICIAL Y EMBARGO* ⚠️\n\nEstimado(a) *{nombre}*:\n\nSu cuenta registra *{semanas} semana(s)* de atraso con un monto vencido de *L {monto}* y un saldo financiado total de *L {saldo}*. Ante el incumplimiento reiterado de pago, su expediente ha sido turnado al *Departamento Legal* para iniciar la demanda ejecutiva y diligencia de *EMBARGO DE BIENES Y SALARIO* conforme a ley.\n\nCuenta con un plazo máximo e improrrogable hasta el día de *{dia}* para realizar el pago correspondiente y detener el proceso judicial en su domicilio o lugar de trabajo.\n\nEnvíe su comprobante de pago por este medio de inmediato.`
+    };
+
+    window.onload = () => {
+        document.getElementById('plantillaTexto').value = plantillas.preventivo;
+    };
+
+    function mostrarEstado(texto, esError = false) {
+        const el = document.getElementById('estadoArchivo');
+        el.style.display = 'block';
+        el.style.background = esError ? '#fef2f2' : '#e7f8ed';
+        el.style.color = esError ? '#991b1b' : '#166534';
+        el.textContent = texto;
+    }
+
+    function actualizarPlantilla() {
+        const tipo = document.getElementById('tipoMensaje').value;
+        document.getElementById('plantillaTexto').value = plantillas[tipo];
+        renderizarLista();
+    }
+
+    function formatearTelefonoHN(tel) {
+        if (!tel) return '';
+        let limpio = String(tel).replace(/\D/g, '');
+        if (limpio.length === 8) {
+            return '504' + limpio;
+        }
+        if (limpio.startsWith('504') && limpio.length === 11) {
+            return limpio;
+        }
+        return limpio;
+    }
+
+    document.getElementById('excelFile').addEventListener('change', function(e) {
+        const file = e.target.files[0];
+        if (!file) return;
+
+        if (typeof XLSX === 'undefined') {
+            mostrarEstado('Error: No cargó la librería de Excel (XLSX). Revisa tu conexión o recarga la página.', true);
+            return;
+        }
+
+        mostrarEstado(`Leyendo "${file.name}"...`);
+
+        const reader = new FileReader();
+        reader.onerror = function() {
+            mostrarEstado('No se pudo leer el archivo desde el dispositivo. Intenta moverlo a Descargas y volver a seleccionarlo.', true);
+        };
+        reader.onload = function(event) {
+            try {
+                const data = new Uint8Array(event.target.result);
+                const workbook = XLSX.read(data, { type: 'array' });
+                const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+                const rows = XLSX.utils.sheet_to_json(firstSheet, { defval: '' });
+
+                clientesData = rows.map(row => {
+                    const nombre = row['Nombre'] || row['NOMBRE'] || row['Cliente'] || row['CLIENTE'] || 'Cliente';
+                    const telefonoRaw = row['Telefono'] || row['TELEFONO'] || row['Teléfono'] || row['Celular'] || row['CELULAR'] || '';
+                    const monto = row['Monto'] || row['MONTO'] || row['Saldo'] || row['SALDO'] || row['Pago'] || '0';
+                    const saldoFinanciado = row['Saldo total/financiado'] || row['SALDO TOTAL/FINANCIADO'] || row['Saldo financiado'] || row['Saldo Total'] || monto;
+                    const semanas = row['Semanas'] || row['SEMANAS'] || row['Atraso'] || '0';
+                    const dia = row['Dia'] || row['DIA'] || row['Día'] || row['Fecha'] || 'hoy';
+
+                    return {
+                        nombre: String(nombre).trim(),
+                        telefono: formatearTelefonoHN(telefonoRaw),
+                        telefonoOriginal: String(telefonoRaw).trim(),
+                        monto: String(monto).trim(),
+                        saldo: String(saldoFinanciado).trim(),
+                        semanas: String(semanas).trim(),
+                        dia: String(dia).trim()
+                    };
+                }).filter(c => c.telefono.length >= 8);
+
+                if (clientesData.length === 0) {
+                    mostrarEstado(`Se leyó "${file.name}" (${rows.length} filas), pero ninguno tenía teléfono válido de 8+ dígitos.`, true);
+                } else {
+                    mostrarEstado(`Archivo "${file.name}" cargado: ${clientesData.length} clientes listos.`);
+                }
+
+                renderizarLista();
+            } catch (err) {
+                mostrarEstado('Error al procesar el Excel: ' + err.message, true);
+            }
+        };
+        reader.readAsArrayBuffer(file);
+    });
+
+    function generarMensaje(cliente) {
+        let texto = document.getElementById('plantillaTexto').value;
+        return texto
+            .replace(/{nombre}/gi, cliente.nombre)
+            .replace(/{monto}/gi, cliente.monto)
+            .replace(/{saldo}/gi, cliente.saldo)
+            .replace(/{semanas}/gi, cliente.semanas)
+            .replace(/{dia}/gi, cliente.dia);
+    }
+
+    function renderizarLista() {
+        const card = document.getElementById('resultadosCard');
+        const lista = document.getElementById('listaClientes');
+        const contador = document.getElementById('contadorClientes');
+
+        if (clientesData.length === 0) {
+            card.style.display = 'none';
+            return;
+        }
+
+        card.style.display = 'block';
+        contador.textContent = `✅ ${clientesData.length} clientes listos para enviar recordatorio`;
+        lista.innerHTML = '';
+
+        clientesData.forEach((cliente, index) => {
+            const mensajeFinal = generarMensaje(cliente);
+            const urlWhatsapp = `https://wa.me/${cliente.telefono}?text=${encodeURIComponent(mensajeFinal)}`;
+
+            const item = document.createElement('div');
+            item.className = 'client-item';
+            item.innerHTML = `
+                <div class="client-top">
+                    <div>
+                        <div class="client-name">${index + 1}. ${cliente.nombre}</div>
+                        <div class="client-meta">📱 +${cliente.telefono} | 💰 Monto: L ${cliente.monto} | 🏦 Saldo: L ${cliente.saldo} | ⏳ Sem: ${cliente.semanas}</div>
+                    </div>
+                    <a href="${urlWhatsapp}" target="_blank" class="btn btn-whatsapp" onclick="marcarEnviado(this)">
+                        Enviar WhatsApp 📤
+                    </a>
+                </div>
+                <div class="preview-box">${mensajeFinal}</div>
+            `;
+            lista.appendChild(item);
+        });
+    }
+
+    function marcarEnviado(boton) {
+        boton.classList.add('btn-sent');
+        boton.textContent = 'Enviado ✔';
+    }
+
+    function descargarPlantilla() {
+        const datosEjemplo = [
+            { Nombre: "KATERINE MICHEL ULLOA MARTINEZ", Telefono: 92777286, Semanas: 2, Monto: 1224, "Saldo total/financiado": 20031 },
+            { Nombre: "OSEAS ORIEL PONCE MURILLO", Telefono: 32789066, Semanas: 7, Monto: 6628, "Saldo total/financiado": 21518 }
+        ];
+        const ws = XLSX.utils.json_to_sheet(datosEjemplo);
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, "Clientes");
+        XLSX.writeFile(wb, "cobranza.xlsx");
+    }
+</script>
+
+</body>
+</html>
