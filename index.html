@@ -6,25 +6,41 @@
   <meta name="author" content="David Monje">
   <title>Recordatorios de Pago - WhatsApp · David Monje</title>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script>
+    if (typeof XLSX === "undefined") {
+      document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"><\/script>');
+    }
+  </script>
   <style>
+    :root {
+      --primary: #006837;
+      --primary-dark: #004d29;
+      --accent: #25D366;
+      --bg: #f3f5f8;
+      --card: #ffffff;
+      --text: #1f2937;
+      --border: #e5e7eb;
+    }
     * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
-    body { margin: 0; padding: 14px; background: #f3f5f8; color: #1f2937; }
-    .wrap { max-width: 880px; margin: 0 auto; }
+    body { margin: 0; padding: 14px; background: var(--bg); color: var(--text); }
+    .wrap { max-width: 900px; margin: 0 auto; }
     .top {
-      background: #006837;
+      background: linear-gradient(135deg, var(--primary), var(--primary-dark));
       color: #fff;
-      padding: 16px 18px;
+      padding: 18px;
       border-radius: 12px;
       margin-bottom: 14px;
+      box-shadow: 0 4px 8px rgba(0,0,0,0.08);
     }
-    .top h1 { margin: 0 0 4px; font-size: 1.25rem; }
+    .top h1 { margin: 0 0 4px; font-size: 1.3rem; }
     .top p { margin: 0; font-size: 0.9rem; opacity: 0.92; }
     .box {
-      background: #fff;
-      border: 1px solid #e5e7eb;
+      background: var(--card);
+      border: 1px solid var(--border);
       border-radius: 12px;
       padding: 16px;
       margin-bottom: 14px;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.04);
     }
     label { display: block; font-weight: 600; margin-top: 12px; font-size: 0.92rem; }
     label:first-child { margin-top: 0; }
@@ -53,9 +69,9 @@
       color: #991b1b;
       border-color: #fecaca;
     }
-    .resumen { font-weight: 700; color: #006837; margin-bottom: 10px; }
+    .resumen { font-weight: 700; color: var(--primary-dark); margin-bottom: 10px; }
     .tarjeta {
-      border: 1px solid #e5e7eb;
+      border: 1px solid var(--border);
       border-radius: 10px;
       padding: 12px;
       margin-bottom: 10px;
@@ -68,11 +84,11 @@
       flex-wrap: wrap;
       gap: 8px;
     }
-    .nombre { font-weight: 700; color: #004d29; }
+    .nombre { font-weight: 700; color: var(--primary-dark); font-size: 1rem; }
     .datos { font-size: 0.84rem; color: #4b5563; margin-top: 2px; }
     .btn-wa {
       display: inline-block;
-      background: #25D366;
+      background: var(--accent);
       color: #fff;
       text-decoration: none;
       padding: 8px 13px;
@@ -84,10 +100,4 @@
     .msg {
       margin-top: 8px;
       background: #e7f8ed;
-      border-left: 4px solid #25D366;
-      padding: 9px 10px;
-      border-radius: 6px;
-      font-size: 0.88rem;
-      white-space: pre-line;
-    }
-    .pie { text-align: center; font-size: 0.82rem; color: #6b7
+      border-left:
