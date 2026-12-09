@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="author" content="David Monje">
-    <title>Gestión de Cobranza - Recordatorios de Pago</title>
+    <title>Recordatorios de Pago - WhatsApp · David Monje</title>
     <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
     <script>
         if (typeof XLSX === "undefined") {
@@ -22,61 +22,58 @@
             --border: #e5e7eb;
         }
         * { box-sizing: border-box; font-family: "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
-        body { background-color: var(--bg); color: var(--text); margin: 0; padding: 15px; }
+        body { background-color: var(--bg); color: var(--text); margin: 0; padding: 14px; }
         .container { max-width: 900px; margin: 0 auto; }
         .header {
             background: linear-gradient(135deg, var(--primary), var(--primary-dark));
-            color: white;
-            padding: 20px;
+            color: #ffffff;
+            padding: 18px;
             border-radius: 12px;
-            margin-bottom: 20px;
-            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            margin-bottom: 16px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.08);
         }
-        .header h1 { margin: 0 0 5px 0; font-size: 1.4rem; }
-        .header p { margin: 0; font-size: 0.9rem; opacity: 0.9; }
+        .header h1 { margin: 0 0 4px 0; font-size: 1.35rem; }
+        .header p { margin: 0; font-size: 0.9rem; opacity: 0.92; }
         .card {
             background: var(--card);
             border-radius: 12px;
-            padding: 18px;
-            margin-bottom: 18px;
-            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+            padding: 16px;
+            margin-bottom: 16px;
             border: 1px solid var(--border);
+            box-shadow: 0 2px 4px rgba(0,0,0,0.04);
         }
-        .controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 15px; }
-        .btn {
-            padding: 10px 16px;
-            border: none;
-            border-radius: 8px;
-            font-weight: 600;
-            cursor: pointer;
-            font-size: 0.9rem;
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-            text-decoration: none;
-            transition: opacity 0.2s;
-        }
-        .btn:hover { opacity: 0.9; }
-        .btn-primary { background-color: var(--primary); color: white; }
-        .btn-outline { background-color: transparent; border: 1px solid var(--primary); color: var(--primary); }
-        .btn-whatsapp { background-color: var(--accent); color: white; padding: 8px 14px; font-size: 0.85rem; }
-        .btn-sent { background-color: #9ca3af !important; }
+        label { display: block; font-weight: 600; font-size: 0.92rem; margin-top: 12px; }
+        label:first-child { margin-top: 0; }
         select, input[type="file"], textarea {
             width: 100%;
             padding: 10px;
-            border: 1px solid #d1d5db;
+            margin-top: 6px;
+            border: 1px solid #cbd5e1;
             border-radius: 8px;
             font-size: 0.95rem;
-            margin-top: 5px;
+            background: #ffffff;
+            color: var(--text);
         }
-        label { font-weight: 600; font-size: 0.9rem; display: block; margin-top: 10px; }
-        .status-msg {
-            margin-top: 8px;
+        .status-box {
+            margin-top: 10px;
+            padding: 10px 12px;
+            border-radius: 8px;
             font-size: 0.88rem;
             font-weight: 600;
-            padding: 8px 10px;
-            border-radius: 8px;
-            display: none;
+            background: #ecfdf5;
+            color: #065f46;
+            border: 1px solid #a7f3d0;
+        }
+        .status-error {
+            background: #fef2f2;
+            color: #991b1b;
+            border-color: #fecaca;
+        }
+        .stats {
+            font-weight: 700;
+            color: var(--primary-dark);
+            margin-bottom: 12px;
+            font-size: 0.95rem;
         }
         .client-list { display: flex; flex-direction: column; gap: 12px; }
         .client-item {
@@ -84,274 +81,26 @@
             border-radius: 10px;
             padding: 14px;
             background: #fafafa;
+        }
+        .client-top {
             display: flex;
-            flex-direction: column;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
             gap: 10px;
         }
-        .client-top { display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 8px; }
-        .client-name { font-weight: 700; font-size: 1.05rem; color: var(--primary-dark); }
-        .client-meta { font-size: 0.85rem; color: #4b5563; }
+        .client-name { font-weight: 700; color: var(--primary-dark); font-size: 1rem; }
+        .client-meta { font-size: 0.84rem; color: #4b5563; margin-top: 3px; }
+        .btn-wa {
+            background: var(--accent);
+            color: #ffffff;
+            text-decoration: none;
+            padding: 9px 14px;
+            border-radius: 8px;
+            font-weight: 700;
+            font-size: 0.86rem;
+            display: inline-block;
+        }
+        .btn-sent { background: #9ca3af !important; }
         .preview-box {
-            background: #e7f8ed;
-            border-left: 4px solid var(--accent);
-            padding: 10px;
-            border-radius: 6px;
-            font-size: 0.88rem;
-            white-space: pre-line;
-            color: #111827;
-        }
-        .stats { font-size: 0.9rem; font-weight: 600; color: var(--primary); margin-bottom: 10px; }
-        .footer {
-            text-align: center;
-            font-size: 0.82rem;
-            color: #6b7280;
-            margin-top: 10px;
-            padding-bottom: 20px;
-        }
-    </style>
-</head>
-<body>
-
-<div class="container">
-    <div class="header">
-        <h1>📲 Recordatorios de Pago - WhatsApp · David Monje</h1>
-        <p>Carga tu cartera en Excel y envía recordatorios personalizados en segundos</p>
-    </div>
-
-    <div class="card">
-        <div class="controls">
-            <button type="button" class="btn btn-outline" onclick="descargarPlantilla()">📥 Descargar Plantilla Excel</button>
-        </div>
-
-        <label for="excelFile">1. Selecciona tu archivo Excel (.xlsx o .csv):</label>
-        <input type="file" id="excelFile" accept=".xlsx,.xls,.csv,*/*">
-        <div id="estadoArchivo" class="status-msg"></div>
-
-        <label for="filtroSemanas">Filtrar por Semanas de Atraso:</label>
-        <select id="filtroSemanas" onchange="renderizarLista()">
-            <option value="todos">Todas las semanas</option>
-            <option value="2">2 semanas</option>
-            <option value="3">3 semanas</option>
-            <option value="4">4 semanas</option>
-            <option value="5">5 semanas</option>
-            <option value="6">6 semanas</option>
-            <option value="7mas">7 semanas o más</option>
-        </select>
-
-        <label for="tipoMensaje">2. Tipo de Recordatorio:</label>
-        <select id="tipoMensaje" onchange="actualizarPlantilla()">
-            <option value="preventivo">Recordatorio Amable (Pago de la semana / Hoy vence)</option>
-            <option value="atraso_leve">Recordatorio de Atraso Leve (Evitar recargos)</option>
-            <option value="promesa">Seguimiento de Promesa de Pago</option>
-            <option value="embargo">Embargos (Notificación Fuerte de Cobro y Embargo)</option>
-        </select>
-
-        <label for="plantillaTexto">3. Plantilla del Mensaje (puedes editarla antes de enviar):</label>
-        <textarea id="plantillaTexto" rows="7" oninput="renderizarLista()"></textarea>
-        <small style="color: #6b7280;">Variables disponibles: <b>{nombre}</b>, <b>{monto}</b>, <b>{saldo}</b>, <b>{semanas}</b>, <b>{dia}</b></small>
-    </div>
-
-    <div id="resultadosCard" class="card" style="display:none;">
-        <div class="stats" id="contadorClientes">0 clientes cargados</div>
-        <div class="client-list" id="listaClientes"></div>
-    </div>
-
-    <div class="footer">
-        Creado por David Monje · Sistema de Gestión de Cobranza
-    </div>
-</div>
-
-<script>
-(function() {
-    var clientesData = [];
-
-    var plantillas = {
-        preventivo: [
-            "Hola *{nombre}*, ¡esperamos que estés teniendo un excelente día! 👋",
-            "",
-            "Te enviamos un cordial recordatorio de que tu pago por *L {monto}* (saldo financiado: *L {saldo}*) corresponde al día de *{dia}*.",
-            "",
-            "Recuerda realizar tu abono a tiempo para mantener tu historial impecable y evitar cargos por mora. Si ya realizaste tu pago, por favor haz caso omiso a este mensaje. ¡Muchas gracias!"
-        ].join("\n"),
-
-        atraso_leve: [
-            "Hola *{nombre}*, te saludamos cordialmente. 👋",
-            "",
-            "Notamos que tu cuenta presenta un monto vencido de *L {monto}* con *{semanas} semana(s)* de atraso (saldo financiado: *L {saldo}*).",
-            "",
-            "Te invitamos a ponerte al día el día de *{dia}* para evitar que se sigan generando intereses moratorios y conservar tus beneficios activos. ¿A qué hora podríamos contar con tu abono? Quedamos atentos."
-        ].join("\n"),
-
-        promesa: [
-            "Hola *{nombre}*, ¡buen día! 👋",
-            "",
-            "Te escribimos para darte seguimiento amable a tu compromiso de pago por *L {monto}* acordado para el día de *{dia}* (saldo financiado: *L {saldo}*).",
-            "",
-            "Agradecemos mucho tu puntualidad y responsabilidad. Cualquier consulta estamos a la orden."
-        ].join("\n"),
-
-        embargo: [
-            "⚠️ *NOTIFICACIÓN URGENTE DE COBRO JUDICIAL Y EMBARGO* ⚠️",
-            "",
-            "Estimado(a) *{nombre}*:",
-            "",
-            "Su cuenta registra *{semanas} semana(s)* de atraso con un monto vencido de *L {monto}* y un saldo financiado total de *L {saldo}*. Ante el incumplimiento reiterado de pago, su expediente ha sido turnado al *Departamento Legal* para iniciar la demanda ejecutiva y diligencia de *EMBARGO DE BIENES Y SALARIO* conforme a ley.",
-            "",
-            "Cuenta con un plazo máximo e improrrogable hasta el día de *{dia}* para realizar el pago correspondiente y detener el proceso judicial en su domicilio o lugar de trabajo.",
-            "",
-            "Envíe su comprobante de pago por este medio de inmediato."
-        ].join("\n")
-    };
-
-    function mostrarEstado(texto, esError) {
-        var el = document.getElementById("estadoArchivo");
-        el.style.display = "block";
-        el.style.background = esError ? "#fef2f2" : "#e7f8ed";
-        el.style.color = esError ? "#991b1b" : "#166534";
-        el.textContent = texto;
-    }
-
-    window.actualizarPlantilla = function() {
-        var tipo = document.getElementById("tipoMensaje").value;
-        document.getElementById("plantillaTexto").value = plantillas[tipo] || "";
-        window.renderizarLista();
-    };
-
-    function formatearTelefonoHN(tel) {
-        if (!tel) return "";
-        var limpio = String(tel).replace(/\D/g, "");
-        if (limpio.length === 8) return "504" + limpio;
-        if (limpio.indexOf("504") === 0 && limpio.length === 11) return limpio;
-        return limpio;
-    }
-
-    function obtenerClientesFiltrados() {
-        var filtro = document.getElementById("filtroSemanas").value;
-        if (filtro === "todos") return clientesData;
-        if (filtro === "7mas") return clientesData.filter(function(c) { return c.semanasNum >= 7; });
-        var objetivo = Number(filtro);
-        return clientesData.filter(function(c) { return c.semanasNum === objetivo; });
-    }
-
-    function generarMensaje(cliente) {
-        var texto = document.getElementById("plantillaTexto").value;
-        return texto
-            .replace(/\{nombre\}/gi, cliente.nombre)
-            .replace(/\{monto\}/gi, cliente.monto)
-            .replace(/\{saldo\}/gi, cliente.saldo)
-            .replace(/\{semanas\}/gi, cliente.semanas)
-            .replace(/\{dia\}/gi, cliente.dia);
-    }
-
-    window.renderizarLista = function() {
-        var card = document.getElementById("resultadosCard");
-        var lista = document.getElementById("listaClientes");
-        var contador = document.getElementById("contadorClientes");
-
-        if (clientesData.length === 0) {
-            card.style.display = "none";
-            return;
-        }
-
-        var filtrados = obtenerClientesFiltrados();
-        var selectFiltro = document.getElementById("filtroSemanas");
-        var etiquetaFiltro = selectFiltro.options[selectFiltro.selectedIndex].text;
-
-        card.style.display = "block";
-        contador.textContent = "✅ Mostrando " + filtrados.length + " de " + clientesData.length + " clientes (" + etiquetaFiltro + ")";
-        lista.innerHTML = "";
-
-        if (filtrados.length === 0) {
-            lista.innerHTML = '<div class="client-meta">No hay clientes que coincidan con este filtro.</div>';
-            return;
-        }
-
-        filtrados.forEach(function(cliente, index) {
-            var mensajeFinal = generarMensaje(cliente);
-            var urlWhatsapp = "https://wa.me/" + cliente.telefono + "?text=" + encodeURIComponent(mensajeFinal);
-
-            var item = document.createElement("div");
-            item.className = "client-item";
-            item.innerHTML =
-                '<div class="client-top">' +
-                    '<div>' +
-                        '<div class="client-name">' + (index + 1) + ". " + cliente.nombre + '</div>' +
-                        '<div class="client-meta">📱 +' + cliente.telefono + " | 💰 Monto: L " + cliente.monto + " | 🏦 Saldo: L " + cliente.saldo + " | ⏳ Sem: " + cliente.semanas + '</div>' +
-                    '</div>' +
-                    '<a href="' + urlWhatsapp + '" target="_blank" rel="noopener noreferrer" class="btn btn-whatsapp" onclick="marcarEnviado(this)">Enviar WhatsApp 📤</a>' +
-                '</div>' +
-                '<div class="preview-box"></div>';
-            item.querySelector(".preview-box").textContent = mensajeFinal;
-            lista.appendChild(item);
-        });
-    };
-
-    window.marcarEnviado = function(boton) {
-        boton.classList.add("btn-sent");
-        boton.textContent = "Enviado ✔";
-    };
-
-    window.descargarPlantilla = function() {
-        if (typeof XLSX === "undefined") {
-            mostrarEstado("No cargó la librería XLSX para generar la plantilla.", true);
-            return;
-        }
-        var datosEjemplo = [
-            { Nombre: "KATERINE MICHEL ULLOA MARTINEZ", Telefono: 92777286, Semanas: 2, Monto: 1224, "Saldo total/financiado": 20031 },
-            { Nombre: "OSEAS ORIEL PONCE MURILLO", Telefono: 32789066, Semanas: 7, Monto: 6628, "Saldo total/financiado": 21518 }
-        ];
-        var ws = XLSX.utils.json_to_sheet(datosEjemplo);
-        var wb = XLSX.utils.book_new();
-        XLSX.utils.book_append_sheet(wb, ws, "Clientes");
-        XLSX.writeFile(wb, "cobranza.xlsx");
-    };
-
-    function procesarArchivo(file) {
-        if (!file) return;
-        if (typeof XLSX === "undefined") {
-            mostrarEstado("Error: No cargó XLSX. Si usas Brave, baja los escudos para este sitio o revisa tu conexión.", true);
-            return;
-        }
-
-        mostrarEstado('Leyendo "' + file.name + '"...');
-
-        var reader = new FileReader();
-        reader.onerror = function() {
-            mostrarEstado("No se pudo leer el archivo. Guárdalo en la carpeta Descargas del teléfono y vuelve a tocarlo.", true);
-        };
-        reader.onload = function(event) {
-            try {
-                var data = new Uint8Array(event.target.result);
-                var workbook = XLSX.read(data, { type: "array" });
-                var firstSheet = workbook.Sheets[workbook.SheetNames[0]];
-                var rows = XLSX.utils.sheet_to_json(firstSheet, { defval: "" });
-
-                clientesData = rows.map(function(row) {
-                    var nombre = row["Nombre"] || row["NOMBRE"] || row["Cliente"] || row["CLIENTE"] || "Cliente";
-                    var telefonoRaw = row["Telefono"] || row["TELEFONO"] || row["Teléfono"] || row["Celular"] || row["CELULAR"] || "";
-                    var monto = row["Monto"] || row["MONTO"] || row["Saldo"] || row["SALDO"] || row["Pago"] || "0";
-                    var saldoFinanciado = row["Saldo total/financiado"] || row["SALDO TOTAL/FINANCIADO"] || row["Saldo financiado"] || row["Saldo Total"] || monto;
-                    var semanasRaw = row["Semanas"] || row["SEMANAS"] || row["Atraso"] || "0";
-                    var semanasNum = parseFloat(String(semanasRaw).replace(/[^\d.-]/g, ""));
-                    var dia = row["Dia"] || row["DIA"] || row["Día"] || row["Fecha"] || "hoy";
-
-                    return {
-                        nombre: String(nombre).trim(),
-                        telefono: formatearTelefonoHN(telefonoRaw),
-                        monto: String(monto).trim(),
-                        saldo: String(saldoFinanciado).trim(),
-                        semanas: String(semanasRaw).trim(),
-                        semanasNum: isNaN(semanasNum) ? 0 : semanasNum,
-                        dia: String(dia).trim()
-                    };
-                }).filter(function(c) { return c.telefono.length >= 8; });
-
-                if (clientesData.length === 0) {
-                    mostrarEstado('Se leyó "' + file.name + '" (' + rows.length + " filas), pero no se encontraron teléfonos válidos.", true);
-                } else {
-                    mostrarEstado('Archivo "' + file.name + '" cargado: ' + clientesData.length + " clientes listos.");
-                }
-
-                window.renderizarLista();
-            } catch (err) {
-                mostrarEstado("Error al leer el Excel: " + err.message, true
+            
