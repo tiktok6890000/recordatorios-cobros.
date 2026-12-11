@@ -34,6 +34,37 @@
     }
     .top h1 { margin: 0 0 4px; font-size: 1.3rem; }
     .top p { margin: 0; font-size: 0.9rem; opacity: 0.92; }
+
+    /* Pestañas 1A / 1B */
+    .tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .tab-btn {
+      flex: 1;
+      padding: 12px 16px;
+      border: 2px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      font-weight: 700;
+      font-size: 1rem;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.04);
+    }
+    .tab-btn:hover {
+      border-color: var(--primary);
+    }
+    .tab-btn.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary-dark);
+    }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
     .box {
       background: var(--card);
       border: 1px solid var(--border);
@@ -44,7 +75,7 @@
     }
     label { display: block; font-weight: 600; margin-top: 12px; font-size: 0.92rem; }
     label:first-child { margin-top: 0; }
-    input[type="file"], select, textarea {
+    input[type="file"], input[type="text"], select, textarea {
       width: 100%;
       margin-top: 6px;
       padding: 10px;
@@ -116,42 +147,83 @@
     <p>Carga tu cartera en Excel y envía recordatorios personalizados en segundos</p>
   </div>
 
-  <div class="box">
-    <label for="archivoExcel">1. Selecciona tu archivo (cobranza.xlsx o .csv)</label>
-    <input
-      type="file"
-      id="archivoExcel"
-      accept=".xlsx,.xls,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv"
-    >
-    <div id="estadoCarga" class="estado">Listo. Selecciona tu archivo Excel para cargar clientes.</div>
-
-    <label for="filtroSemanas">2. Filtrar por semanas de atraso</label>
-    <select id="filtroSemanas">
-      <option value="todos">Todas las semanas</option>
-      <option value="2">2 semanas</option>
-      <option value="3">3 semanas</option>
-      <option value="4">4 semanas</option>
-      <option value="5">5 semanas</option>
-      <option value="6">6 semanas</option>
-      <option value="7mas">7 semanas o más</option>
-    </select>
-
-    <label for="tipoPlantilla">3. Tipo de recordatorio</label>
-    <select id="tipoPlantilla">
-      <option value="preventivo">Recordatorio Amable (Pago de la semana / Hoy vence)</option>
-      <option value="atraso_leve">Recordatorio de Atraso Leve (Evitar recargos)</option>
-      <option value="promesa">Seguimiento de Promesa de Pago</option>
-      <option value="embargo">Embargos (Notificación Fuerte de Cobro y Embargo)</option>
-    </select>
-
-    <label for="textoPlantilla">4. Plantilla del mensaje (editable)</label>
-    <textarea id="textoPlantilla" rows="6"></textarea>
-    <small style="color:#6b7280;">Variables: <b>{nombre}</b>, <b>{monto}</b>, <b>{saldo}</b>, <b>{semanas}</b>, <b>{dia}</b></small>
+  <!-- Navegación de Pestañas -->
+  <div class="tabs">
+    <button type="button" class="tab-btn active" data-tab="panel-1a">📂 Cartera 1A</button>
+    <button type="button" class="tab-btn" data-tab="panel-1b">📂 Cartera 1B</button>
   </div>
 
-  <div id="panelLista" class="box" style="display:none;">
-    <div id="resumenLista" class="resumen"></div>
-    <div id="contenedorClientes"></div>
+  <!-- ================= PESTAÑA 1A (ORIGINAL) ================= -->
+  <div id="panel-1a" class="tab-panel active">
+    <div class="box">
+      <label for="archivoExcel">1. Selecciona tu archivo 1A (cobranza.xlsx o .csv)</label>
+      <input
+        type="file"
+        id="archivoExcel"
+        accept=".xlsx,.xls,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv"
+      >
+      <div id="estadoCarga" class="estado">Listo. Selecciona tu archivo Excel 1A para cargar clientes.</div>
+
+      <label for="filtroSemanas">2. Filtrar por semanas de atraso</label>
+      <select id="filtroSemanas">
+        <option value="todos">Todas las semanas</option>
+        <option value="2">2 semanas</option>
+        <option value="3">3 semanas</option>
+        <option value="4">4 semanas</option>
+        <option value="5">5 semanas</option>
+        <option value="6">6 semanas</option>
+        <option value="7mas">7 semanas o más</option>
+      </select>
+
+      <label for="tipoPlantilla">3. Tipo de recordatorio</label>
+      <select id="tipoPlantilla">
+        <option value="preventivo">Recordatorio Amable (Pago de la semana / Hoy vence)</option>
+        <option value="atraso_leve">Recordatorio de Atraso Leve (Evitar recargos)</option>
+        <option value="promesa">Seguimiento de Promesa de Pago</option>
+        <option value="embargo">Embargos (Notificación Fuerte de Cobro y Embargo)</option>
+      </select>
+
+      <label for="textoPlantilla">4. Plantilla del mensaje 1A (editable)</label>
+      <textarea id="textoPlantilla" rows="6"></textarea>
+      <small style="color:#6b7280;">Variables 1A: <b>{nombre}</b>, <b>{monto}</b>, <b>{saldo}</b>, <b>{semanas}</b>, <b>{dia}</b></small>
+    </div>
+
+    <div id="panelLista" class="box" style="display:none;">
+      <div id="resumenLista" class="resumen"></div>
+      <div id="contenedorClientes"></div>
+    </div>
+  </div>
+
+  <!-- ================= PESTAÑA 1B (NUEVA PLANTILLA) ================= -->
+  <div id="panel-1b" class="tab-panel">
+    <div class="box">
+      <label for="archivoExcel1B">1. Selecciona tu archivo 1B (.xlsx, .xls o .csv)</label>
+      <input
+        type="file"
+        id="archivoExcel1B"
+        accept=".xlsx,.xls,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv"
+      >
+      <div id="estadoCarga1B" class="estado">Listo. Columnas esperadas: Cliente unico, nombre, numero celular, saldo financiado, pago requerido.</div>
+
+      <label for="buscador1B">2. Buscar por nombre o cliente único (opcional)</label>
+      <input type="text" id="buscador1B" placeholder="Escribe nombre o código de cliente único...">
+
+      <label for="tipoPlantilla1B">3. Tipo de recordatorio (1B)</label>
+      <select id="tipoPlantilla1B">
+        <option value="preventivo1B">Recordatorio Amable de Pago Requerido</option>
+        <option value="urgente1B">Recordatorio Urgente de Pago</option>
+        <option value="embargo1B">Embargos (Notificación Fuerte de Cobro y Embargo)</option>
+      </select>
+
+      <label for="textoPlantilla1B">4. Plantilla del mensaje 1B (editable)</label>
+      <textarea id="textoPlantilla1B" rows="7"></textarea>
+      <small style="color:#6b7280;">Variables 1B: <b>{cliente_unico}</b>, <b>{nombre}</b>, <b>{monto}</b> (pago requerido), <b>{saldo}</b> (saldo financiado)</small>
+    </div>
+
+    <div id="panelLista1B" class="box" style="display:none;">
+      <div id="resumenLista1B" class="resumen"></div>
+      <div id="contenedorClientes1B"></div>
+    </div>
   </div>
 
   <div class="pie">Creado por David Monje · Sistema de Gestión de Cobranza</div>
@@ -159,9 +231,48 @@
 
 <script>
 (function () {
-  var clientes = [];
+  // === CONTROL DE PESTAÑAS ===
+  var tabButtons = document.querySelectorAll(".tab-btn");
+  var tabPanels = document.querySelectorAll(".tab-panel");
 
-  var plantillas = {
+  tabButtons.forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      var targetId = btn.getAttribute("data-tab");
+      tabButtons.forEach(function (b) { b.classList.remove("active"); });
+      tabPanels.forEach(function (p) { p.classList.remove("active"); });
+      btn.classList.add("active");
+      document.getElementById(targetId).classList.add("active");
+    });
+  });
+
+  // === UTILIDADES COMPARTIDAS ===
+  function normalizarTelefono(raw) {
+    var soloDigitos = String(raw || "").replace(/\D/g, "");
+    if (soloDigitos.length === 8) return "504" + soloDigitos;
+    if (soloDigitos.indexOf("504") === 0 && soloDigitos.length === 11) return soloDigitos;
+    return soloDigitos;
+  }
+
+  function obtenerValorColumna(fila, posiblesNombres, porDefecto) {
+    var claves = Object.keys(fila);
+    for (var i = 0; i < posiblesNombres.length; i++) {
+      var buscado = posiblesNombres[i].toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
+      for (var j = 0; j < claves.length; j++) {
+        var claveNorm = claves[j].toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
+        if (claveNorm === buscado) {
+          return fila[claves[j]];
+        }
+      }
+    }
+    return porDefecto;
+  }
+
+  // =========================================================
+  // LÓGICA PESTAÑA 1A
+  // =========================================================
+  var clientes1A = [];
+
+  var plantillas1A = {
     preventivo: [
       "Hola *{nombre}*, te saludamos de parte de *Banco Azteca de Honduras*. ¡Esperamos que estés teniendo un excelente día! 👋",
       "",
@@ -199,31 +310,24 @@
     ].join("\n")
   };
 
-  var inputArchivo = document.getElementById("archivoExcel");
-  var estadoEl = document.getElementById("estadoCarga");
-  var filtroEl = document.getElementById("filtroSemanas");
-  var tipoEl = document.getElementById("tipoPlantilla");
-  var textoEl = document.getElementById("textoPlantilla");
-  var panelEl = document.getElementById("panelLista");
-  var resumenEl = document.getElementById("resumenLista");
-  var listaEl = document.getElementById("contenedorClientes");
+  var inputArchivo1A = document.getElementById("archivoExcel");
+  var estadoEl1A = document.getElementById("estadoCarga");
+  var filtroEl1A = document.getElementById("filtroSemanas");
+  var tipoEl1A = document.getElementById("tipoPlantilla");
+  var textoEl1A = document.getElementById("textoPlantilla");
+  var panelEl1A = document.getElementById("panelLista");
+  var resumenEl1A = document.getElementById("resumenLista");
+  var listaEl1A = document.getElementById("contenedorClientes");
 
-  textoEl.value = plantillas.preventivo;
+  textoEl1A.value = plantillas1A.preventivo;
 
-  function setEstado(msg, esError) {
-    estadoEl.textContent = msg;
-    estadoEl.className = esError ? "estado err" : "estado";
+  function setEstado1A(msg, esError) {
+    estadoEl1A.textContent = msg;
+    estadoEl1A.className = esError ? "estado err" : "estado";
   }
 
-  function normalizarTelefono(raw) {
-    var soloDigitos = String(raw || "").replace(/\D/g, "");
-    if (soloDigitos.length === 8) return "504" + soloDigitos;
-    if (soloDigitos.indexOf("504") === 0 && soloDigitos.length === 11) return soloDigitos;
-    return soloDigitos;
-  }
-
-  function armarMensaje(c) {
-    return textoEl.value
+  function armarMensaje1A(c) {
+    return textoEl1A.value
       .replace(/\{nombre\}/gi, c.nombre)
       .replace(/\{monto\}/gi, c.monto)
       .replace(/\{saldo\}/gi, c.saldo)
@@ -231,32 +335,32 @@
       .replace(/\{dia\}/gi, c.dia);
   }
 
-  function filtrar() {
-    var val = filtroEl.value;
-    if (val === "todos") return clientes;
-    if (val === "7mas") return clientes.filter(function (c) { return c.semanasNum >= 7; });
+  function filtrar1A() {
+    var val = filtroEl1A.value;
+    if (val === "todos") return clientes1A;
+    if (val === "7mas") return clientes1A.filter(function (c) { return c.semanasNum >= 7; });
     var objetivo = Number(val);
-    return clientes.filter(function (c) { return c.semanasNum === objetivo; });
+    return clientes1A.filter(function (c) { return c.semanasNum === objetivo; });
   }
 
-  function pintar() {
-    if (!clientes.length) {
-      panelEl.style.display = "none";
+  function pintar1A() {
+    if (!clientes1A.length) {
+      panelEl1A.style.display = "none";
       return;
     }
-    var filtrados = filtrar();
-    var etiqueta = filtroEl.options[filtroEl.selectedIndex].text;
-    panelEl.style.display = "block";
-    resumenEl.textContent = "Mostrando " + filtrados.length + " de " + clientes.length + " clientes (" + etiqueta + ")";
-    listaEl.innerHTML = "";
+    var filtrados = filtrar1A();
+    var etiqueta = filtroEl1A.options[filtroEl1A.selectedIndex].text;
+    panelEl1A.style.display = "block";
+    resumenEl1A.textContent = "[1A] Mostrando " + filtrados.length + " de " + clientes1A.length + " clientes (" + etiqueta + ")";
+    listaEl1A.innerHTML = "";
 
     if (!filtrados.length) {
-      listaEl.innerHTML = '<div class="datos">No hay clientes para ese filtro de semanas.</div>';
+      listaEl1A.innerHTML = '<div class="datos">No hay clientes para ese filtro de semanas.</div>';
       return;
     }
 
     filtrados.forEach(function (c, i) {
-      var cuerpo = armarMensaje(c);
+      var cuerpo = armarMensaje1A(c);
       var enlace = "https://wa.me/" + c.telefono + "?text=" + encodeURIComponent(cuerpo);
 
       var card = document.createElement("div");
@@ -297,34 +401,33 @@
 
       card.appendChild(fila);
       card.appendChild(preview);
-      listaEl.appendChild(card);
+      listaEl1A.appendChild(card);
     });
   }
 
-  tipoEl.addEventListener("change", function () {
-    textoEl.value = plantillas[tipoEl.value] || "";
-    pintar();
+  tipoEl1A.addEventListener("change", function () {
+    textoEl1A.value = plantillas1A[tipoEl1A.value] || "";
+    pintar1A();
   });
+  filtroEl1A.addEventListener("change", pintar1A);
+  textoEl1A.addEventListener("input", pintar1A);
 
-  filtroEl.addEventListener("change", pintar);
-  textoEl.addEventListener("input", pintar);
-
-  inputArchivo.addEventListener("change", function (e) {
+  inputArchivo1A.addEventListener("change", function (e) {
     var archivo = e.target.files && e.target.files[0];
     if (!archivo) {
-      setEstado("No se seleccionó ningún archivo.", true);
+      setEstado1A("No se seleccionó ningún archivo.", true);
       return;
     }
     if (typeof XLSX === "undefined") {
-      setEstado("No cargó la librería XLSX. Revisa tu conexión o desactiva bloqueadores de scripts.", true);
+      setEstado1A("No cargó la librería XLSX. Revisa tu conexión o desactiva bloqueadores de scripts.", true);
       return;
     }
 
-    setEstado("Leyendo " + archivo.name + "...", false);
+    setEstado1A("Leyendo " + archivo.name + "...", false);
 
     var lector = new FileReader();
     lector.onerror = function () {
-      setEstado("No se pudo leer el archivo. Intenta seleccionarlo desde la carpeta Descargas.", true);
+      setEstado1A("No se pudo leer el archivo. Intenta seleccionarlo desde la carpeta Descargas.", true);
     };
     lector.onload = function (ev) {
       try {
@@ -333,7 +436,7 @@
         var hoja = libro.Sheets[libro.SheetNames[0]];
         var filas = XLSX.utils.sheet_to_json(hoja, { defval: "" });
 
-        clientes = filas.map(function (r) {
+        clientes1A = filas.map(function (r) {
           var nombre = r.Nombre || r.NOMBRE || r.Cliente || r.CLIENTE || "Cliente";
           var tel = r.Telefono || r.TELEFONO || r.Teléfono || r.Celular || "";
           var sem = r.Semanas || r.SEMANAS || r.Atraso || "0";
@@ -353,14 +456,205 @@
           };
         }).filter(function (c) { return c.telefono.length >= 8; });
 
-        if (!clientes.length) {
-          setEstado("Se leyó " + archivo.name + " (" + filas.length + " filas), pero no se encontraron teléfonos válidos.", true);
+        if (!clientes1A.length) {
+          setEstado1A("Se leyó " + archivo.name + " (" + filas.length + " filas), pero no se encontraron teléfonos válidos.", true);
         } else {
-          setEstado("Cargados " + clientes.length + " clientes desde " + archivo.name + ".", false);
+          setEstado1A("Cargados " + clientes1A.length + " clientes en 1A desde " + archivo.name + ".", false);
         }
-        pintar();
+        pintar1A();
       } catch (err) {
-        setEstado("Error al leer el archivo: " + err.message, true);
+        setEstado1A("Error al leer el archivo: " + err.message, true);
+      }
+    };
+    lector.readAsArrayBuffer(archivo);
+  });
+
+  // =========================================================
+  // LÓGICA PESTAÑA 1B
+  // Columnas: Cliente unico, nombre, numero celular, saldo financiado, pago requerido
+  // =========================================================
+  var clientes1B = [];
+
+  var plantillas1B = {
+    preventivo1B: [
+      "Hola *{nombre}* (Cliente: *{cliente_unico}*), te saludamos de parte de *Banco Azteca de Honduras*. ¡Esperamos que estés teniendo un excelente día! 👋",
+      "",
+      "Te enviamos un cordial recordatorio de que tu pago requerido es de *L {monto}* (saldo financiado: *L {saldo}*).",
+      "",
+      "Recuerda realizar tu abono a tiempo para mantener tu historial al día y evitar recargos por mora. ¡Muchas gracias!"
+    ].join("\n"),
+
+    urgente1B: [
+      "Hola *{nombre}* (Cliente: *{cliente_unico}*), te saludamos cordialmente de parte de *Banco Azteca de Honduras*. 👋",
+      "",
+      "Te informamos que tu cuenta registra un pago requerido pendiente de *L {monto}* sobre un saldo financiado de *L {saldo}*.",
+      "",
+      "Te invitamos a realizar tu abono el día de hoy para evitar intereses moratorios y mantener tus beneficios activos. Quedamos atentos."
+    ].join("\n"),
+
+    embargo1B: [
+      "🚨 *AVISO LEGAL INMINENTE DE EMBARGO - BANCO AZTECA DE HONDURAS* 🚨",
+      "",
+      "Estimado(a) *{nombre}* | Cliente Único: *{cliente_unico}*:",
+      "",
+      "Por medio de la presente, *Banco Azteca de Honduras* le notifica formalmente que su obligación mantiene un *PAGO REQUERIDO VENCIDO DE L {monto}* y un *SALDO FINANCIADO TOTAL DE L {saldo}* en estado crítico de mora.",
+      "",
+      "Ante la falta de pago oportuno, su cuenta ha pasado a *GESTIÓN LEGAL Y PRE-JUDICIAL*, procediendo con el trámite de *DEMANDA EJECUTIVA, EMBARGO DE SALARIO, CUENTAS BANCARIAS Y BIENES MUEBLES/INMUEBLES* a su nombre, conforme a la legislación vigente en Honduras, sumando costas procesales y gastos legales al monto adeudado.",
+      "",
+      "Evite la diligencia de embargo en su lugar de trabajo, domicilio o con su empleador realizando su pago de inmediato y enviando el comprobante por este medio."
+    ].join("\n")
+  };
+
+  var inputArchivo1B = document.getElementById("archivoExcel1B");
+  var estadoEl1B = document.getElementById("estadoCarga1B");
+  var buscadorEl1B = document.getElementById("buscador1B");
+  var tipoEl1B = document.getElementById("tipoPlantilla1B");
+  var textoEl1B = document.getElementById("textoPlantilla1B");
+  var panelEl1B = document.getElementById("panelLista1B");
+  var resumenEl1B = document.getElementById("resumenLista1B");
+  var listaEl1B = document.getElementById("contenedorClientes1B");
+
+  textoEl1B.value = plantillas1B.preventivo1B;
+
+  function setEstado1B(msg, esError) {
+    estadoEl1B.textContent = msg;
+    estadoEl1B.className = esError ? "estado err" : "estado";
+  }
+
+  function armarMensaje1B(c) {
+    return textoEl1B.value
+      .replace(/\{cliente_unico\}/gi, c.clienteUnico)
+      .replace(/\{nombre\}/gi, c.nombre)
+      .replace(/\{monto\}/gi, c.pagoRequerido)
+      .replace(/\{saldo\}/gi, c.saldoFinanciado);
+  }
+
+  function filtrar1B() {
+    var q = buscadorEl1B.value.trim().toLowerCase();
+    if (!q) return clientes1B;
+    return clientes1B.filter(function (c) {
+      return c.nombre.toLowerCase().indexOf(q) !== -1 ||
+             c.clienteUnico.toLowerCase().indexOf(q) !== -1 ||
+             c.telefono.indexOf(q) !== -1;
+    });
+  }
+
+  function pintar1B() {
+    if (!clientes1B.length) {
+      panelEl1B.style.display = "none";
+      return;
+    }
+    var filtrados = filtrar1B();
+    panelEl1B.style.display = "block";
+    resumenEl1B.textContent = "[1B] Mostrando " + filtrados.length + " de " + clientes1B.length + " clientes";
+    listaEl1B.innerHTML = "";
+
+    if (!filtrados.length) {
+      listaEl1B.innerHTML = '<div class="datos">No hay clientes que coincidan con la búsqueda.</div>';
+      return;
+    }
+
+    filtrados.forEach(function (c, i) {
+      var cuerpo = armarMensaje1B(c);
+      var enlace = "https://wa.me/" + c.telefono + "?text=" + encodeURIComponent(cuerpo);
+
+      var card = document.createElement("div");
+      card.className = "tarjeta";
+
+      var fila = document.createElement("div");
+      fila.className = "fila";
+
+      var izq = document.createElement("div");
+      var nom = document.createElement("div");
+      nom.className = "nombre";
+      nom.textContent = (i + 1) + ". " + c.nombre + (c.clienteUnico ? " · CU: " + c.clienteUnico : "");
+
+      var dat = document.createElement("div");
+      dat.className = "datos";
+      dat.textContent = "+ " + c.telefono + " | Pago Requerido: L " + c.pagoRequerido + " | Saldo Financiado: L " + c.saldoFinanciado;
+
+      izq.appendChild(nom);
+      izq.appendChild(dat);
+
+      var btn = document.createElement("a");
+      btn.className = "btn-wa";
+      btn.href = enlace;
+      btn.target = "_blank";
+      btn.rel = "noopener noreferrer";
+      btn.textContent = "Enviar WhatsApp";
+      btn.addEventListener("click", function () {
+        btn.className = "btn-wa enviado";
+        btn.textContent = "Enviado ✔";
+      });
+
+      fila.appendChild(izq);
+      fila.appendChild(btn);
+
+      var preview = document.createElement("div");
+      preview.className = "msg";
+      preview.textContent = cuerpo;
+
+      card.appendChild(fila);
+      card.appendChild(preview);
+      listaEl1B.appendChild(card);
+    });
+  }
+
+  tipoEl1B.addEventListener("change", function () {
+    textoEl1B.value = plantillas1B[tipoEl1B.value] || "";
+    pintar1B();
+  });
+  buscadorEl1B.addEventListener("input", pintar1B);
+  textoEl1B.addEventListener("input", pintar1B);
+
+  inputArchivo1B.addEventListener("change", function (e) {
+    var archivo = e.target.files && e.target.files[0];
+    if (!archivo) {
+      setEstado1B("No se seleccionó ningún archivo.", true);
+      return;
+    }
+    if (typeof XLSX === "undefined") {
+      setEstado1B("No cargó la librería XLSX. Revisa tu conexión o desactiva bloqueadores de scripts.", true);
+      return;
+    }
+
+    setEstado1B("Leyendo " + archivo.name + "...", false);
+
+    var lector = new FileReader();
+    lector.onerror = function () {
+      setEstado1B("No se pudo leer el archivo. Intenta seleccionarlo desde la carpeta Descargas.", true);
+    };
+    lector.onload = function (ev) {
+      try {
+        var bytes = new Uint8Array(ev.target.result);
+        var libro = XLSX.read(bytes, { type: "array" });
+        var hoja = libro.Sheets[libro.SheetNames[0]];
+        var filas = XLSX.utils.sheet_to_json(hoja, { defval: "" });
+
+        clientes1B = filas.map(function (r) {
+          var clienteUnico = obtenerValorColumna(r, ["Cliente unico", "Cliente único", "CU"], "");
+          var nombre = obtenerValorColumna(r, ["nombre", "Cliente"], "Cliente");
+          var tel = obtenerValorColumna(r, ["numero celular", "número celular", "celular", "telefono"], "");
+          var saldoFin = obtenerValorColumna(r, ["saldo financiado", "saldo"], "0");
+          var pagoReq = obtenerValorColumna(r, ["pago requerido", "monto", "pago"], "0");
+
+          return {
+            clienteUnico: String(clienteUnico).trim(),
+            nombre: String(nombre).trim(),
+            telefono: normalizarTelefono(tel),
+            saldoFinanciado: String(saldoFin).trim(),
+            pagoRequerido: String(pagoReq).trim()
+          };
+        }).filter(function (c) { return c.telefono.length >= 8; });
+
+        if (!clientes1B.length) {
+          setEstado1B("Se leyó " + archivo.name + " (" + filas.length + " filas), pero no se encontraron números celulares válidos.", true);
+        } else {
+          setEstado1B("Cargados " + clientes1B.length + " clientes en 1B desde " + archivo.name + ".", false);
+        }
+        pintar1B();
+      } catch (err) {
+        setEstado1B("Error al leer el archivo: " + err.message, true);
       }
     };
     lector.readAsArrayBuffer(archivo);
