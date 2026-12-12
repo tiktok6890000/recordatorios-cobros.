@@ -104,6 +104,23 @@
       margin: 0 auto;
       text-align: left;
     }
+    .bloqueo-embargo {
+      margin-top: 12px;
+      padding: 16px;
+      border: 1px solid #fecaca;
+      background: #fef2f2;
+      border-radius: 10px;
+    }
+    .bloqueo-embargo h3 {
+      margin: 0 0 6px;
+      font-size: 1rem;
+      color: #991b1b;
+    }
+    .bloqueo-embargo p {
+      margin: 0 0 10px;
+      font-size: 0.88rem;
+      color: #7f1d1d;
+    }
     .btn-primary {
       margin-top: 10px;
       width: 100%;
@@ -208,7 +225,7 @@
     <button type="button" class="tab-btn" data-tab="panel-1b">🔒 Cartera 1B</button>
   </div>
 
-  <!-- ================= PESTAÑA 1A (ORIGINAL) ================= -->
+  <!-- ================= PESTAÑA 1A ================= -->
   <div id="panel-1a" class="tab-panel active">
     <div class="box">
       <label for="archivoExcel">1. Selecciona tu archivo 1A (cobranza.xlsx o .csv)</label>
@@ -235,12 +252,30 @@
         <option value="preventivo">Recordatorio Amable (Pago de la semana / Hoy vence)</option>
         <option value="atraso_leve">Recordatorio de Atraso Leve (Evitar recargos)</option>
         <option value="promesa">Seguimiento de Promesa de Pago</option>
-        <option value="embargo">Embargos (Notificación Fuerte de Cobro y Embargo)</option>
+        <option value="embargo">🔒 Embargos (Notificación Fuerte de Cobro y Embargo)</option>
       </select>
 
-      <label for="textoPlantilla">4. Plantilla del mensaje 1A (editable)</label>
-      <textarea id="textoPlantilla" rows="6"></textarea>
-      <small style="color:#6b7280;">Variables 1A: <b>{nombre}</b>, <b>{monto}</b>, <b>{saldo}</b>, <b>{semanas}</b>, <b>{dia}</b></small>
+      <div id="bloqueoEmbargo1A" class="bloqueo-embargo" style="display:none;">
+        <h3>🔒 Mensaje de embargo bloqueado</h3>
+        <p>Ingresa la contraseña para usar y visualizar la plantilla de embargo en Cartera 1A.</p>
+        <div id="formClaveEmbargo1A" class="bloqueo-form">
+          <label for="inputClaveEmbargo1A">Contraseña</label>
+          <input type="password" id="inputClaveEmbargo1A" placeholder="Escribe la contraseña..." autocomplete="off">
+          <button type="button" id="btnDesbloquearEmbargo1A" class="btn-primary">Desbloquear mensaje de embargo</button>
+          <div id="estadoClaveEmbargo1A" class="estado err" style="display:none;">Contraseña incorrecta. Intenta de nuevo.</div>
+        </div>
+      </div>
+
+      <div id="contenidoEmbargo1A">
+        <div id="barraEmbargo1A" class="barra-seguridad" style="display:none; margin-top:12px;">
+          <span>🔓 Mensaje de embargo desbloqueado</span>
+          <button type="button" id="btnBloquearEmbargo1A" class="btn-bloquear">🔒 Bloquear</button>
+        </div>
+
+        <label for="textoPlantilla">4. Plantilla del mensaje 1A (editable)</label>
+        <textarea id="textoPlantilla" rows="6"></textarea>
+        <small style="color:#6b7280;">Variables 1A: <b>{nombre}</b>, <b>{monto}</b>, <b>{saldo}</b>, <b>{semanas}</b>, <b>{dia}</b></small>
+      </div>
     </div>
 
     <div id="panelLista" class="box" style="display:none;">
@@ -304,9 +339,11 @@
 
 <script>
 (function () {
-  // === CONTRASEÑA PARA CARTERA 1B ===
+  // === CONTRASEÑA COMPARTIDA ===
   var CLAVE_1B = "rafael";
+  var CLAVE_EMBARGO_1A = "rafael";
   var desbloqueado1B = false;
+  var desbloqueadoEmbargo1A = false;
 
   var bloqueo1B = document.getElementById("bloqueo1B");
   var contenido1B = document.getElementById("contenido1B");
@@ -438,7 +475,68 @@
   var resumenEl1A = document.getElementById("resumenLista");
   var listaEl1A = document.getElementById("contenedorClientes");
 
+  var bloqueoEmbargo1A = document.getElementById("bloqueoEmbargo1A");
+  var contenidoEmbargo1A = document.getElementById("contenidoEmbargo1A");
+  var barraEmbargo1A = document.getElementById("barraEmbargo1A");
+  var inputClaveEmbargo1A = document.getElementById("inputClaveEmbargo1A");
+  var btnDesbloquearEmbargo1A = document.getElementById("btnDesbloquearEmbargo1A");
+  var btnBloquearEmbargo1A = document.getElementById("btnBloquearEmbargo1A");
+  var estadoClaveEmbargo1A = document.getElementById("estadoClaveEmbargo1A");
+
   textoEl1A.value = plantillas1A.preventivo;
+
+  function esEmbargoBloqueado1A() {
+    return tipoEl1A.value === "embargo" && !desbloqueadoEmbargo1A;
+  }
+
+  function actualizarEstadoEmbargo1A() {
+    var esEmbargo = tipoEl1A.value === "embargo";
+    if (!esEmbargo) {
+      bloqueoEmbargo1A.style.display = "none";
+      contenidoEmbargo1A.style.display = "block";
+      barraEmbargo1A.style.display = "none";
+      estadoClaveEmbargo1A.style.display = "none";
+      return;
+    }
+
+    if (desbloqueadoEmbargo1A) {
+      bloqueoEmbargo1A.style.display = "none";
+      contenidoEmbargo1A.style.display = "block";
+      barraEmbargo1A.style.display = "flex";
+      estadoClaveEmbargo1A.style.display = "none";
+    } else {
+      bloqueoEmbargo1A.style.display = "block";
+      contenidoEmbargo1A.style.display = "none";
+      barraEmbargo1A.style.display = "none";
+    }
+  }
+
+  function intentarDesbloquearEmbargo1A() {
+    if (inputClaveEmbargo1A.value === CLAVE_EMBARGO_1A) {
+      desbloqueadoEmbargo1A = true;
+      inputClaveEmbargo1A.value = "";
+      actualizarEstadoEmbargo1A();
+      pintar1A();
+    } else {
+      estadoClaveEmbargo1A.style.display = "block";
+      inputClaveEmbargo1A.select();
+    }
+  }
+
+  btnDesbloquearEmbargo1A.addEventListener("click", intentarDesbloquearEmbargo1A);
+  inputClaveEmbargo1A.addEventListener("keydown", function (e) {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      intentarDesbloquearEmbargo1A();
+    }
+  });
+
+  btnBloquearEmbargo1A.addEventListener("click", function () {
+    desbloqueadoEmbargo1A = false;
+    inputClaveEmbargo1A.value = "";
+    actualizarEstadoEmbargo1A();
+    pintar1A();
+  });
 
   function setEstado1A(msg, esError) {
     estadoEl1A.textContent = msg;
@@ -472,6 +570,11 @@
     panelEl1A.style.display = "block";
     resumenEl1A.textContent = "[1A] Mostrando " + filtrados.length + " de " + clientes1A.length + " clientes (" + etiqueta + ")";
     listaEl1A.innerHTML = "";
+
+    if (esEmbargoBloqueado1A()) {
+      listaEl1A.innerHTML = '<div class="datos">🔒 El mensaje de embargo está bloqueado. Ingresa la contraseña arriba para ver y enviar mensajes de embargo.</div>';
+      return;
+    }
 
     if (!filtrados.length) {
       listaEl1A.innerHTML = '<div class="datos">No hay clientes para ese filtro de semanas.</div>';
@@ -526,7 +629,11 @@
 
   tipoEl1A.addEventListener("change", function () {
     textoEl1A.value = plantillas1A[tipoEl1A.value] || "";
+    actualizarEstadoEmbargo1A();
     pintar1A();
+    if (esEmbargoBloqueado1A()) {
+      inputClaveEmbargo1A.focus();
+    }
   });
   filtroEl1A.addEventListener("change", pintar1A);
   textoEl1A.addEventListener("input", pintar1A);
