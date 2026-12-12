@@ -75,7 +75,7 @@
     }
     label { display: block; font-weight: 600; margin-top: 12px; font-size: 0.92rem; }
     label:first-child { margin-top: 0; }
-    input[type="file"], input[type="text"], select, textarea {
+    input[type="file"], input[type="text"], input[type="password"], select, textarea {
       width: 100%;
       margin-top: 6px;
       padding: 10px;
@@ -84,6 +84,61 @@
       font-size: 0.95rem;
       background: #fff;
       color: #111827;
+    }
+    .bloqueo-box {
+      text-align: center;
+      padding: 24px 16px;
+    }
+    .bloqueo-box h2 {
+      margin: 0 0 8px;
+      font-size: 1.15rem;
+      color: var(--primary-dark);
+    }
+    .bloqueo-box p {
+      margin: 0 0 14px;
+      font-size: 0.9rem;
+      color: #4b5563;
+    }
+    .bloqueo-form {
+      max-width: 340px;
+      margin: 0 auto;
+      text-align: left;
+    }
+    .btn-primary {
+      margin-top: 10px;
+      width: 100%;
+      padding: 10px 14px;
+      border: none;
+      border-radius: 8px;
+      background: var(--primary);
+      color: #fff;
+      font-weight: 700;
+      font-size: 0.95rem;
+      cursor: pointer;
+    }
+    .btn-primary:hover { background: var(--primary-dark); }
+    .btn-bloquear {
+      padding: 7px 12px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      background: #f9fafb;
+      color: #374151;
+      font-weight: 600;
+      font-size: 0.84rem;
+      cursor: pointer;
+    }
+    .btn-bloquear:hover { background: #f3f4f6; }
+    .barra-seguridad {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 12px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.85rem;
+      color: #065f46;
+      font-weight: 600;
     }
     .estado {
       margin-top: 10px;
@@ -150,7 +205,7 @@
   <!-- Navegación de Pestañas -->
   <div class="tabs">
     <button type="button" class="tab-btn active" data-tab="panel-1a">📂 Cartera 1A</button>
-    <button type="button" class="tab-btn" data-tab="panel-1b">📂 Cartera 1B</button>
+    <button type="button" class="tab-btn" data-tab="panel-1b">🔒 Cartera 1B</button>
   </div>
 
   <!-- ================= PESTAÑA 1A (ORIGINAL) ================= -->
@@ -194,35 +249,53 @@
     </div>
   </div>
 
-  <!-- ================= PESTAÑA 1B (NUEVA PLANTILLA) ================= -->
+  <!-- ================= PESTAÑA 1B (PROTEGIDA CON CONTRASEÑA) ================= -->
   <div id="panel-1b" class="tab-panel">
-    <div class="box">
-      <label for="archivoExcel1B">1. Selecciona tu archivo 1B (.xlsx, .xls o .csv)</label>
-      <input
-        type="file"
-        id="archivoExcel1B"
-        accept=".xlsx,.xls,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv"
-      >
-      <div id="estadoCarga1B" class="estado">Listo. Columnas esperadas: Cliente unico, nombre, numero celular, saldo financiado, pago requerido.</div>
-
-      <label for="buscador1B">2. Buscar por nombre o cliente único (opcional)</label>
-      <input type="text" id="buscador1B" placeholder="Escribe nombre o código de cliente único...">
-
-      <label for="tipoPlantilla1B">3. Tipo de recordatorio (1B)</label>
-      <select id="tipoPlantilla1B">
-        <option value="preventivo1B">Recordatorio Amable de Pago Requerido</option>
-        <option value="urgente1B">Recordatorio Urgente de Pago</option>
-        <option value="embargo1B">Embargos (Notificación Fuerte de Cobro y Embargo)</option>
-      </select>
-
-      <label for="textoPlantilla1B">4. Plantilla del mensaje 1B (editable)</label>
-      <textarea id="textoPlantilla1B" rows="7"></textarea>
-      <small style="color:#6b7280;">Variables 1B: <b>{cliente_unico}</b>, <b>{nombre}</b>, <b>{monto}</b> (pago requerido), <b>{saldo}</b> (saldo financiado)</small>
+    <div id="bloqueo1B" class="box bloqueo-box">
+      <h2>🔒 Cartera 1B protegida</h2>
+      <p>Ingresa la contraseña para acceder a la gestión y carga de clientes de Cartera 1B.</p>
+      <form id="formClave1B" class="bloqueo-form">
+        <label for="inputClave1B">Contraseña</label>
+        <input type="password" id="inputClave1B" placeholder="Escribe la contraseña..." autocomplete="off">
+        <button type="submit" class="btn-primary">Desbloquear Cartera 1B</button>
+        <div id="estadoClave1B" class="estado err" style="display:none;">Contraseña incorrecta. Intenta de nuevo.</div>
+      </form>
     </div>
 
-    <div id="panelLista1B" class="box" style="display:none;">
-      <div id="resumenLista1B" class="resumen"></div>
-      <div id="contenedorClientes1B"></div>
+    <div id="contenido1B" style="display:none;">
+      <div class="box">
+        <div class="barra-seguridad">
+          <span>🔓 Cartera 1B desbloqueada</span>
+          <button type="button" id="btnBloquear1B" class="btn-bloquear">🔒 Bloquear</button>
+        </div>
+
+        <label for="archivoExcel1B">1. Selecciona tu archivo 1B (.xlsx, .xls o .csv)</label>
+        <input
+          type="file"
+          id="archivoExcel1B"
+          accept=".xlsx,.xls,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv"
+        >
+        <div id="estadoCarga1B" class="estado">Listo. Columnas esperadas: Cliente unico, nombre, numero celular, saldo financiado, pago requerido.</div>
+
+        <label for="buscador1B">2. Buscar por nombre o cliente único (opcional)</label>
+        <input type="text" id="buscador1B" placeholder="Escribe nombre o código de cliente único...">
+
+        <label for="tipoPlantilla1B">3. Tipo de recordatorio (1B)</label>
+        <select id="tipoPlantilla1B">
+          <option value="preventivo1B">Recordatorio Amable de Pago Requerido</option>
+          <option value="urgente1B">Recordatorio Urgente de Pago</option>
+          <option value="embargo1B">Embargos (Notificación Fuerte de Cobro y Embargo)</option>
+        </select>
+
+        <label for="textoPlantilla1B">4. Plantilla del mensaje 1B (editable)</label>
+        <textarea id="textoPlantilla1B" rows="7"></textarea>
+        <small style="color:#6b7280;">Variables 1B: <b>{cliente_unico}</b>, <b>{nombre}</b>, <b>{monto}</b> (pago requerido), <b>{saldo}</b> (saldo financiado)</small>
+      </div>
+
+      <div id="panelLista1B" class="box" style="display:none;">
+        <div id="resumenLista1B" class="resumen"></div>
+        <div id="contenedorClientes1B"></div>
+      </div>
     </div>
   </div>
 
@@ -231,6 +304,49 @@
 
 <script>
 (function () {
+  // === CONTRASEÑA PARA CARTERA 1B ===
+  var CLAVE_1B = "rafael";
+  var desbloqueado1B = false;
+
+  var bloqueo1B = document.getElementById("bloqueo1B");
+  var contenido1B = document.getElementById("contenido1B");
+  var formClave1B = document.getElementById("formClave1B");
+  var inputClave1B = document.getElementById("inputClave1B");
+  var estadoClave1B = document.getElementById("estadoClave1B");
+  var btnBloquear1B = document.getElementById("btnBloquear1B");
+  var tabBtn1B = document.querySelector('.tab-btn[data-tab="panel-1b"]');
+
+  function actualizarEstadoVisual1B() {
+    if (desbloqueado1B) {
+      bloqueo1B.style.display = "none";
+      contenido1B.style.display = "block";
+      estadoClave1B.style.display = "none";
+      tabBtn1B.textContent = "🔓 Cartera 1B";
+    } else {
+      bloqueo1B.style.display = "block";
+      contenido1B.style.display = "none";
+      tabBtn1B.textContent = "🔒 Cartera 1B";
+    }
+  }
+
+  formClave1B.addEventListener("submit", function (e) {
+    e.preventDefault();
+    if (inputClave1B.value === CLAVE_1B) {
+      desbloqueado1B = true;
+      inputClave1B.value = "";
+      actualizarEstadoVisual1B();
+    } else {
+      estadoClave1B.style.display = "block";
+      inputClave1B.select();
+    }
+  });
+
+  btnBloquear1B.addEventListener("click", function () {
+    desbloqueado1B = false;
+    inputClave1B.value = "";
+    actualizarEstadoVisual1B();
+  });
+
   // === CONTROL DE PESTAÑAS ===
   var tabButtons = document.querySelectorAll(".tab-btn");
   var tabPanels = document.querySelectorAll(".tab-panel");
@@ -242,6 +358,9 @@
       tabPanels.forEach(function (p) { p.classList.remove("active"); });
       btn.classList.add("active");
       document.getElementById(targetId).classList.add("active");
+      if (targetId === "panel-1b" && !desbloqueado1B) {
+        inputClave1B.focus();
+      }
     });
   });
 
