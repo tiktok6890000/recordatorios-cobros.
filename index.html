@@ -145,6 +145,18 @@
       cursor: pointer;
     }
     .btn-bloquear:hover { background: #f3f4f6; }
+    .btn-limpiar {
+      margin-top: 8px;
+      padding: 7px 12px;
+      border: 1px solid #fca5a5;
+      border-radius: 8px;
+      background: #fff5f5;
+      color: #991b1b;
+      font-weight: 600;
+      font-size: 0.82rem;
+      cursor: pointer;
+    }
+    .btn-limpiar:hover { background: #fee2e2; }
     .barra-seguridad {
       display: flex;
       justify-content: space-between;
@@ -173,13 +185,60 @@
       border-color: #fecaca;
     }
     .resumen { font-weight: 700; color: var(--primary-dark); margin-bottom: 10px; }
+    .leyenda-semaforo {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+      font-size: 0.8rem;
+      font-weight: 600;
+    }
+    .chip-sem {
+      padding: 4px 9px;
+      border-radius: 999px;
+      border: 1px solid transparent;
+    }
+    .chip-verde { background: #dcfce7; color: #166534; border-color: #86efac; }
+    .chip-amarillo { background: #fef9c3; color: #854d0e; border-color: #fde047; }
+    .chip-rojo { background: #fee2e2; color: #991b1b; border-color: #fca5a5; }
+
     .tarjeta {
       border: 1px solid var(--border);
+      border-left-width: 5px;
       border-radius: 10px;
       padding: 12px;
       margin-bottom: 10px;
       background: #fafafa;
     }
+    .tarjeta.sem-verde {
+      background: #f0fdf4;
+      border-color: #bbf7d0;
+      border-left-color: #16a34a;
+    }
+    .tarjeta.sem-amarillo {
+      background: #fefce8;
+      border-color: #fef08a;
+      border-left-color: #eab308;
+    }
+    .tarjeta.sem-rojo {
+      background: #fef2f2;
+      border-color: #fecaca;
+      border-left-color: #dc2626;
+    }
+
+    .badge-sem {
+      display: inline-block;
+      margin-left: 6px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      vertical-align: middle;
+    }
+    .badge-verde { background: #dcfce7; color: #166534; border: 1px solid #86efac; }
+    .badge-amarillo { background: #fef9c3; color: #854d0e; border: 1px solid #fde047; }
+    .badge-rojo { background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; }
+
     .fila {
       display: flex;
       justify-content: space-between;
@@ -202,7 +261,7 @@
     .btn-wa.enviado { background: #9ca3af; }
     .msg {
       margin-top: 8px;
-      background: #e7f8ed;
+      background: rgba(255, 255, 255, 0.88);
       border-left: 4px solid var(--accent);
       padding: 9px 10px;
       border-radius: 6px;
@@ -235,6 +294,7 @@
         accept=".xlsx,.xls,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv"
       >
       <div id="estadoCarga" class="estado">Listo. Selecciona tu archivo Excel 1A para cargar clientes.</div>
+      <button type="button" id="btnLimpiar1A" class="btn-limpiar" style="display:none;">🗑️ Borrar datos guardados de hoy (1A)</button>
 
       <label for="filtroSemanas">2. Filtrar por semanas de atraso</label>
       <select id="filtroSemanas">
@@ -288,6 +348,11 @@
 
     <div id="panelLista" class="box" style="display:none;">
       <div id="resumenLista" class="resumen"></div>
+      <div class="leyenda-semaforo">
+        <span class="chip-sem chip-verde">🟢 2 a 3 semanas</span>
+        <span class="chip-sem chip-amarillo">🟡 4 a 6 semanas</span>
+        <span class="chip-sem chip-rojo">🔴 6+ semanas (Prioridad)</span>
+      </div>
       <div id="contenedorClientes"></div>
     </div>
   </div>
@@ -319,6 +384,7 @@
           accept=".xlsx,.xls,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv"
         >
         <div id="estadoCarga1B" class="estado">Listo. Columnas esperadas: Cliente unico, nombre, numero celular, saldo financiado, pago requerido.</div>
+        <button type="button" id="btnLimpiar1B" class="btn-limpiar" style="display:none;">🗑️ Borrar datos guardados de hoy (1B)</button>
 
         <label for="buscador1B">2. Buscar por nombre o cliente único (opcional)</label>
         <input type="text" id="buscador1B" placeholder="Escribe nombre o código de cliente único...">
@@ -344,6 +410,11 @@
 
       <div id="panelLista1B" class="box" style="display:none;">
         <div id="resumenLista1B" class="resumen"></div>
+        <div class="leyenda-semaforo">
+          <span class="chip-sem chip-verde">🟢 2 a 3 semanas</span>
+          <span class="chip-sem chip-amarillo">🟡 4 a 6 semanas</span>
+          <span class="chip-sem chip-rojo">🔴 6+ semanas (Prioridad)</span>
+        </div>
         <div id="contenedorClientes1B"></div>
       </div>
     </div>
@@ -359,6 +430,128 @@
   var CLAVE_EMBARGO_1A = "rafael";
   var desbloqueado1B = false;
   var desbloqueadoEmbargo1A = false;
+
+  // === ALMACENAMIENTO DIARIO (SOLO POR EL DÍA DE HOY) ===
+  function obtenerClaveHoy() {
+    var ahora = new Date();
+    var y = ahora.getFullYear();
+    var m = String(ahora.getMonth() + 1).padStart(2, "0");
+    var d = String(ahora.getDate()).padStart(2, "0");
+    return y + "-" + m + "-" + d;
+  }
+
+  var STORAGE_KEY = "cobranza_azteca_diario_v1";
+
+  function limpiarDatosViejos() {
+    try {
+      var raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return;
+      var parsed = JSON.parse(raw);
+      if (!parsed || parsed.fecha !== obtenerClaveHoy()) {
+        localStorage.removeItem(STORAGE_KEY);
+      }
+    } catch (e) {
+      localStorage.removeItem(STORAGE_KEY);
+    }
+  }
+
+  function cargarEstadoDiario() {
+    limpiarDatosViejos();
+    try {
+      var raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return { fecha: obtenerClaveHoy(), carteras: { "1A": null, "1B": null } };
+      var parsed = JSON.parse(raw);
+      if (!parsed || parsed.fecha !== obtenerClaveHoy()) {
+        return { fecha: obtenerClaveHoy(), carteras: { "1A": null, "1B": null } };
+      }
+      return {
+        fecha: parsed.fecha,
+        carteras: {
+          "1A": parsed.carteras && parsed.carteras["1A"] ? parsed.carteras["1A"] : null,
+          "1B": parsed.carteras && parsed.carteras["1B"] ? parsed.carteras["1B"] : null
+        }
+      };
+    } catch (e) {
+      return { fecha: obtenerClaveHoy(), carteras: { "1A": null, "1B": null } };
+    }
+  }
+
+  function guardarCarteraHoy(carteraKey, nombreArchivo, clientes) {
+    try {
+      var estado = cargarEstadoDiario();
+      estado.fecha = obtenerClaveHoy();
+      estado.carteras[carteraKey] = {
+        archivo: nombreArchivo || "Archivo cargado",
+        guardadoEn: new Date().toLocaleTimeString("es-HN", { hour: "2-digit", minute: "2-digit" }),
+        clientes: clientes
+      };
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(estado));
+    } catch (e) {
+      // Si localStorage está lleno o bloqueado, continúa sin romper la app
+    }
+  }
+
+  function borrarCarteraHoy(carteraKey) {
+    try {
+      var estado = cargarEstadoDiario();
+      estado.carteras[carteraKey] = null;
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(estado));
+    } catch (e) {}
+  }
+
+  limpiarDatosViejos();
+
+  // === SEMÁFORO POR SEMANAS DE ATRASO ===
+  // 2 a 3 semanas -> verde
+  // 4 a 6 semanas -> amarillo
+  // 6 semanas en adelante -> rojo (prioridad)
+  function obtenerSemaforoSemanas(semanasNum) {
+    var n = Number(semanasNum);
+    if (isNaN(n) || n < 2) {
+      return { nivel: "", badgeClass: "", badgeTexto: "" };
+    }
+    if (n >= 2 && n <= 3) {
+      return {
+        nivel: "sem-verde",
+        badgeClass: "badge-verde",
+        badgeTexto: "🟢 2–3 sem"
+      };
+    }
+    if (n >= 4 && n <= 5) {
+      return {
+        nivel: "sem-amarillo",
+        badgeClass: "badge-amarillo",
+        badgeTexto: "🟡 4–6 sem"
+      };
+    }
+    // 6 semanas o más: prioridad roja
+    return {
+      nivel: "sem-rojo",
+      badgeClass: "badge-rojo",
+      badgeTexto: "🔴 6+ sem · Prioridad"
+    };
+  }
+
+  function extraerSemanasDeFila(fila) {
+    var raw = obtenerValorColumna(fila, ["semanas", "atraso", "sem", "semanas atraso", "semanas de atraso"], "");
+    var num = parseFloat(String(raw).replace(/[^\d.-]/g, ""));
+    if (!isNaN(num)) {
+      return { texto: String(raw).trim(), num: num };
+    }
+    // Busca algún campo numérico que represente semanas si no coincide exacto
+    var claves = Object.keys(fila);
+    for (var i = 0; i < claves.length; i++) {
+      var k = claves[i].toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+      if (k.indexOf("semana") !== -1 || k.indexOf("atraso") !== -1) {
+        var v = fila[claves[i]];
+        var n = parseFloat(String(v).replace(/[^\d.-]/g, ""));
+        if (!isNaN(n)) {
+          return { texto: String(v).trim(), num: n };
+        }
+      }
+    }
+    return { texto: String(raw || "0").trim(), num: 0 };
+  }
 
   var bloqueo1B = document.getElementById("bloqueo1B");
   var contenido1B = document.getElementById("contenido1B");
@@ -515,6 +708,7 @@
 
   var inputArchivo1A = document.getElementById("archivoExcel");
   var estadoEl1A = document.getElementById("estadoCarga");
+  var btnLimpiar1A = document.getElementById("btnLimpiar1A");
   var filtroEl1A = document.getElementById("filtroSemanas");
   var tipoEl1A = document.getElementById("tipoPlantilla");
   var textoEl1A = document.getElementById("textoPlantilla");
@@ -585,10 +779,19 @@
     pintar1A();
   });
 
-  function setEstado1A(msg, esError) {
+  function setEstado1A(msg, esError, mostrarLimpiar) {
     estadoEl1A.textContent = msg;
     estadoEl1A.className = esError ? "estado err" : "estado";
+    btnLimpiar1A.style.display = mostrarLimpiar ? "inline-block" : "none";
   }
+
+  btnLimpiar1A.addEventListener("click", function () {
+    clientes1A = [];
+    inputArchivo1A.value = "";
+    borrarCarteraHoy("1A");
+    setEstado1A("Datos de hoy borrados para 1A. Selecciona un archivo para cargar.", false, false);
+    pintar1A();
+  });
 
   function armarMensaje1A(c) {
     return textoEl1A.value
@@ -631,9 +834,10 @@
     filtrados.forEach(function (c, i) {
       var cuerpo = armarMensaje1A(c);
       var enlace = "https://wa.me/" + c.telefono + "?text=" + encodeURIComponent(cuerpo);
+      var sem = obtenerSemaforoSemanas(c.semanasNum);
 
       var card = document.createElement("div");
-      card.className = "tarjeta";
+      card.className = "tarjeta" + (sem.nivel ? " " + sem.nivel : "");
 
       var fila = document.createElement("div");
       fila.className = "fila";
@@ -642,6 +846,13 @@
       var nom = document.createElement("div");
       nom.className = "nombre";
       nom.textContent = (i + 1) + ". " + c.nombre;
+
+      if (sem.badgeTexto) {
+        var badge = document.createElement("span");
+        badge.className = "badge-sem " + sem.badgeClass;
+        badge.textContent = sem.badgeTexto;
+        nom.appendChild(badge);
+      }
 
       var dat = document.createElement("div");
       dat.className = "datos";
@@ -688,19 +899,19 @@
   inputArchivo1A.addEventListener("change", function (e) {
     var archivo = e.target.files && e.target.files[0];
     if (!archivo) {
-      setEstado1A("No se seleccionó ningún archivo.", true);
+      setEstado1A("No se seleccionó ningún archivo.", true, clientes1A.length > 0);
       return;
     }
     if (typeof XLSX === "undefined") {
-      setEstado1A("No cargó la librería XLSX. Revisa tu conexión o desactiva bloqueadores de scripts.", true);
+      setEstado1A("No cargó la librería XLSX. Revisa tu conexión o desactiva bloqueadores de scripts.", true, clientes1A.length > 0);
       return;
     }
 
-    setEstado1A("Leyendo " + archivo.name + "...", false);
+    setEstado1A("Leyendo " + archivo.name + "...", false, clientes1A.length > 0);
 
     var lector = new FileReader();
     lector.onerror = function () {
-      setEstado1A("No se pudo leer el archivo. Intenta seleccionarlo desde la carpeta Descargas.", true);
+      setEstado1A("No se pudo leer el archivo. Intenta seleccionarlo desde la carpeta Descargas.", true, clientes1A.length > 0);
     };
     lector.onload = function (ev) {
       try {
@@ -712,8 +923,7 @@
         clientes1A = filas.map(function (r) {
           var nombre = r.Nombre || r.NOMBRE || r.Cliente || r.CLIENTE || "Cliente";
           var tel = r.Telefono || r.TELEFONO || r.Teléfono || r.Celular || "";
-          var sem = r.Semanas || r.SEMANAS || r.Atraso || "0";
-          var semNum = parseFloat(String(sem).replace(/[^\d.-]/g, ""));
+          var semInfo = extraerSemanasDeFila(r);
           var monto = r.Monto || r.MONTO || r.Pago || "0";
           var saldo = r["Saldo total/financiado"] || r["SALDO TOTAL/FINANCIADO"] || r.Saldo || monto;
           var dia = r.Dia || r.DIA || r.Día || "hoy";
@@ -721,8 +931,8 @@
           return {
             nombre: String(nombre).trim(),
             telefono: normalizarTelefono(tel),
-            semanas: String(sem).trim(),
-            semanasNum: isNaN(semNum) ? 0 : semNum,
+            semanas: semInfo.texto,
+            semanasNum: semInfo.num,
             monto: String(monto).trim(),
             saldo: String(saldo).trim(),
             dia: String(dia).trim()
@@ -730,13 +940,14 @@
         }).filter(function (c) { return c.telefono.length >= 8; });
 
         if (!clientes1A.length) {
-          setEstado1A("Se leyó " + archivo.name + " (" + filas.length + " filas), pero no se encontraron teléfonos válidos.", true);
+          setEstado1A("Se leyó " + archivo.name + " (" + filas.length + " filas), pero no se encontraron teléfonos válidos.", true, false);
         } else {
-          setEstado1A("Cargados " + clientes1A.length + " clientes en 1A desde " + archivo.name + ".", false);
+          guardarCarteraHoy("1A", archivo.name, clientes1A);
+          setEstado1A("Cargados y guardados por hoy (" + obtenerClaveHoy() + "): " + clientes1A.length + " clientes en 1A (" + archivo.name + ").", false, true);
         }
         pintar1A();
       } catch (err) {
-        setEstado1A("Error al leer el archivo: " + err.message, true);
+        setEstado1A("Error al leer el archivo: " + err.message, true, clientes1A.length > 0);
       }
     };
     lector.readAsArrayBuffer(archivo);
@@ -804,6 +1015,7 @@
 
   var inputArchivo1B = document.getElementById("archivoExcel1B");
   var estadoEl1B = document.getElementById("estadoCarga1B");
+  var btnLimpiar1B = document.getElementById("btnLimpiar1B");
   var buscadorEl1B = document.getElementById("buscador1B");
   var tipoEl1B = document.getElementById("tipoPlantilla1B");
   var textoEl1B = document.getElementById("textoPlantilla1B");
@@ -813,10 +1025,19 @@
 
   textoEl1B.value = plantillas1B.preventivo1B;
 
-  function setEstado1B(msg, esError) {
+  function setEstado1B(msg, esError, mostrarLimpiar) {
     estadoEl1B.textContent = msg;
     estadoEl1B.className = esError ? "estado err" : "estado";
+    btnLimpiar1B.style.display = mostrarLimpiar ? "inline-block" : "none";
   }
+
+  btnLimpiar1B.addEventListener("click", function () {
+    clientes1B = [];
+    inputArchivo1B.value = "";
+    borrarCarteraHoy("1B");
+    setEstado1B("Datos de hoy borrados para 1B. Selecciona un archivo para cargar.", false, false);
+    pintar1B();
+  });
 
   function armarMensaje1B(c) {
     return textoEl1B.value
@@ -854,9 +1075,10 @@
     filtrados.forEach(function (c, i) {
       var cuerpo = armarMensaje1B(c);
       var enlace = "https://wa.me/" + c.telefono + "?text=" + encodeURIComponent(cuerpo);
+      var sem = obtenerSemaforoSemanas(c.semanasNum);
 
       var card = document.createElement("div");
-      card.className = "tarjeta";
+      card.className = "tarjeta" + (sem.nivel ? " " + sem.nivel : "");
 
       var fila = document.createElement("div");
       fila.className = "fila";
@@ -866,9 +1088,16 @@
       nom.className = "nombre";
       nom.textContent = (i + 1) + ". " + c.nombre + (c.clienteUnico ? " · CU: " + c.clienteUnico : "");
 
+      if (sem.badgeTexto) {
+        var badge = document.createElement("span");
+        badge.className = "badge-sem " + sem.badgeClass;
+        badge.textContent = sem.badgeTexto;
+        nom.appendChild(badge);
+      }
+
       var dat = document.createElement("div");
       dat.className = "datos";
-      dat.textContent = "+ " + c.telefono + " | Pago Requerido: L " + c.pagoRequerido + " | Saldo Financiado: L " + c.saldoFinanciado;
+      dat.textContent = "+ " + c.telefono + " | Pago Requerido: L " + c.pagoRequerido + " | Saldo Financiado: L " + c.saldoFinanciado + (c.semanasNum > 0 ? " | Sem: " + c.semanas : "");
 
       izq.appendChild(nom);
       izq.appendChild(dat);
@@ -907,19 +1136,19 @@
   inputArchivo1B.addEventListener("change", function (e) {
     var archivo = e.target.files && e.target.files[0];
     if (!archivo) {
-      setEstado1B("No se seleccionó ningún archivo.", true);
+      setEstado1B("No se seleccionó ningún archivo.", true, clientes1B.length > 0);
       return;
     }
     if (typeof XLSX === "undefined") {
-      setEstado1B("No cargó la librería XLSX. Revisa tu conexión o desactiva bloqueadores de scripts.", true);
+      setEstado1B("No cargó la librería XLSX. Revisa tu conexión o desactiva bloqueadores de scripts.", true, clientes1B.length > 0);
       return;
     }
 
-    setEstado1B("Leyendo " + archivo.name + "...", false);
+    setEstado1B("Leyendo " + archivo.name + "...", false, clientes1B.length > 0);
 
     var lector = new FileReader();
     lector.onerror = function () {
-      setEstado1B("No se pudo leer el archivo. Intenta seleccionarlo desde la carpeta Descargas.", true);
+      setEstado1B("No se pudo leer el archivo. Intenta seleccionarlo desde la carpeta Descargas.", true, clientes1B.length > 0);
     };
     lector.onload = function (ev) {
       try {
@@ -934,28 +1163,53 @@
           var tel = obtenerValorColumna(r, ["numero celular", "número celular", "celular", "telefono"], "");
           var saldoFin = obtenerValorColumna(r, ["saldo financiado", "saldo"], "0");
           var pagoReq = obtenerValorColumna(r, ["pago requerido", "monto", "pago"], "0");
+          var semInfo = extraerSemanasDeFila(r);
 
           return {
             clienteUnico: String(clienteUnico).trim(),
             nombre: String(nombre).trim(),
             telefono: normalizarTelefono(tel),
             saldoFinanciado: String(saldoFin).trim(),
-            pagoRequerido: String(pagoReq).trim()
+            pagoRequerido: String(pagoReq).trim(),
+            semanas: semInfo.texto,
+            semanasNum: semInfo.num
           };
         }).filter(function (c) { return c.telefono.length >= 8; });
 
         if (!clientes1B.length) {
-          setEstado1B("Se leyó " + archivo.name + " (" + filas.length + " filas), pero no se encontraron números celulares válidos.", true);
+          setEstado1B("Se leyó " + archivo.name + " (" + filas.length + " filas), pero no se encontraron números celulares válidos.", true, false);
         } else {
-          setEstado1B("Cargados " + clientes1B.length + " clientes en 1B desde " + archivo.name + ".", false);
+          guardarCarteraHoy("1B", archivo.name, clientes1B);
+          setEstado1B("Cargados y guardados por hoy (" + obtenerClaveHoy() + "): " + clientes1B.length + " clientes en 1B (" + archivo.name + ").", false, true);
         }
         pintar1B();
       } catch (err) {
-        setEstado1B("Error al leer el archivo: " + err.message, true);
+        setEstado1B("Error al leer el archivo: " + err.message, true, clientes1B.length > 0);
       }
     };
     lector.readAsArrayBuffer(archivo);
   });
+
+  // === RESTAURAR DATOS GUARDADOS DEL DÍA DE HOY AL INICIAR ===
+  var estadoInicial = cargarEstadoDiario();
+  if (estadoInicial.carteras["1A"] && Array.isArray(estadoInicial.carteras["1A"].clientes) && estadoInicial.carteras["1A"].clientes.length > 0) {
+    clientes1A = estadoInicial.carteras["1A"].clientes;
+    setEstado1A(
+      "Recuperado de hoy (" + estadoInicial.fecha + "): " + clientes1A.length + " clientes en 1A (" + estadoInicial.carteras["1A"].archivo + ").",
+      false,
+      true
+    );
+    pintar1A();
+  }
+  if (estadoInicial.carteras["1B"] && Array.isArray(estadoInicial.carteras["1B"].clientes) && estadoInicial.carteras["1B"].clientes.length > 0) {
+    clientes1B = estadoInicial.carteras["1B"].clientes;
+    setEstado1B(
+      "Recuperado de hoy (" + estadoInicial.fecha + "): " + clientes1B.length + " clientes en 1B (" + estadoInicial.carteras["1B"].archivo + ").",
+      false,
+      true
+    );
+    pintar1B();
+  }
 })();
 </script>
 </body>
