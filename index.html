@@ -249,10 +249,18 @@
 
       <label for="tipoPlantilla">3. Tipo de recordatorio</label>
       <select id="tipoPlantilla">
-        <option value="preventivo">Recordatorio Amable (Pago de la semana / Hoy vence)</option>
-        <option value="atraso_leve">Recordatorio de Atraso Leve (Evitar recargos)</option>
-        <option value="promesa">Seguimiento de Promesa de Pago</option>
-        <option value="embargo">🔒 Embargos (Notificación Fuerte de Cobro y Embargo)</option>
+        <optgroup label="✅ Pagos Puntuales (Hoy)">
+          <option value="preventivo">Recordatorio Amable (Pago de la semana / Hoy vence)</option>
+          <option value="puntual_corto">Pago Puntual Hoy - Corto y Directo</option>
+          <option value="puntual_beneficios">Pago Puntual Hoy - Mantén tus Beneficios e Historial</option>
+          <option value="puntual_cierre">Pago Puntual Hoy - Recordatorio de Tarde / Cierre</option>
+          <option value="puntual_calido">Pago Puntual Hoy - Agradecimiento por tu Puntualidad</option>
+        </optgroup>
+        <optgroup label="⏰ Seguimiento y Atraso">
+          <option value="atraso_leve">Recordatorio de Atraso Leve (Evitar recargos)</option>
+          <option value="promesa">Seguimiento de Promesa de Pago</option>
+          <option value="embargo">🔒 Embargos (Notificación Fuerte de Cobro y Embargo)</option>
+        </optgroup>
       </select>
 
       <div id="bloqueoEmbargo1A" class="bloqueo-embargo" style="display:none;">
@@ -317,9 +325,16 @@
 
         <label for="tipoPlantilla1B">3. Tipo de recordatorio (1B)</label>
         <select id="tipoPlantilla1B">
-          <option value="preventivo1B">Recordatorio Amable de Pago Requerido</option>
-          <option value="urgente1B">Recordatorio Urgente de Pago</option>
-          <option value="embargo1B">Embargos (Notificación Fuerte de Cobro y Embargo)</option>
+          <optgroup label="✅ Pagos Puntuales (Hoy)">
+            <option value="preventivo1B">Recordatorio Amable de Pago Requerido</option>
+            <option value="puntual_corto1B">Pago Puntual Hoy - Corto y Directo</option>
+            <option value="puntual_beneficios1B">Pago Puntual Hoy - Mantén tus Beneficios</option>
+            <option value="puntual_cierre1B">Pago Puntual Hoy - Recordatorio de Tarde / Cierre</option>
+          </optgroup>
+          <optgroup label="⏰ Seguimiento y Atraso">
+            <option value="urgente1B">Recordatorio Urgente de Pago</option>
+            <option value="embargo1B">Embargos (Notificación Fuerte de Cobro y Embargo)</option>
+          </optgroup>
         </select>
 
         <label for="textoPlantilla1B">4. Plantilla del mensaje 1B (editable)</label>
@@ -435,6 +450,38 @@
       "Te enviamos un cordial recordatorio de que tu pago por *L {monto}* (saldo financiado: *L {saldo}*) corresponde al día de *{dia}*.",
       "",
       "Recuerda realizar tu abono a tiempo para mantener tu historial impecable y evitar cargos por mora. ¡Muchas gracias!"
+    ].join("\n"),
+
+    puntual_corto: [
+      "¡Hola *{nombre}*! 👋 Te saluda *Banco Azteca de Honduras*.",
+      "",
+      "Solo un recordatorio rápido: hoy es tu fecha de pago puntual por *L {monto}* (saldo financiado: *L {saldo}*).",
+      "",
+      "Si ya realizaste tu abono hoy, por favor haz caso omiso a este mensaje. ¡Que tengas un excelente día! ✅"
+    ].join("\n"),
+
+    puntual_beneficios: [
+      "Hola *{nombre}*, ¡muy buen día! Te saludamos de *Banco Azteca de Honduras*. 🌟",
+      "",
+      "Hoy corresponde tu pago puntual de *L {monto}* (saldo financiado: *L {saldo}*).",
+      "",
+      "Al pagar a tiempo mantienes tu *buen historial crediticio*, evitas recargos y conservas abiertas tus puertas para *futuros préstamos y promociones*. ¡Gracias por tu preferencia!"
+    ].join("\n"),
+
+    puntual_cierre: [
+      "Hola *{nombre}*, buenas tardes. Te escribimos de *Banco Azteca de Honduras*. ⏰",
+      "",
+      "Te recordamos amablemente que hoy cierra la fecha de tu pago puntual por *L {monto}* (saldo financiado: *L {saldo}*).",
+      "",
+      "Aún estás a tiempo de realizar tu abono hoy antes del cierre y seguir al día sin generar intereses moratorios. ¡Quedamos a tu orden!"
+    ].join("\n"),
+
+    puntual_calido: [
+      "¡Hola *{nombre}*! Gracias por ser un cliente cumplido de *Banco Azteca de Honduras*. 🙌",
+      "",
+      "Te recordamos con mucho gusto que tu abono de hoy es de *L {monto}* (saldo financiado: *L {saldo}*).",
+      "",
+      "Apreciamos muchísimo tu puntualidad y confianza. Cuando realices tu pago, no dudes en compartirnos tu comprobante si necesitas confirmación. ¡Feliz día!"
     ].join("\n"),
 
     atraso_leve: [
@@ -708,6 +755,30 @@
       "Te enviamos un cordial recordatorio de que tu pago requerido es de *L {monto}* (saldo financiado: *L {saldo}*).",
       "",
       "Recuerda realizar tu abono a tiempo para mantener tu historial al día y evitar recargos por mora. ¡Muchas gracias!"
+    ].join("\n"),
+
+    puntual_corto1B: [
+      "¡Hola *{nombre}*! 👋 (Cliente: *{cliente_unico}*). Te saluda *Banco Azteca de Honduras*.",
+      "",
+      "Recordatorio rápido: hoy vence tu pago puntual por *L {monto}* (saldo financiado: *L {saldo}*).",
+      "",
+      "Si ya realizaste tu pago el día de hoy, ignora este mensaje. ¡Gracias por tu puntualidad! ✅"
+    ].join("\n"),
+
+    puntual_beneficios1B: [
+      "Hola *{nombre}* (Cliente: *{cliente_unico}*), ¡buen día! Te saludamos de *Banco Azteca de Honduras*. 🌟",
+      "",
+      "Hoy corresponde tu pago puntual requerido de *L {monto}* (saldo financiado: *L {saldo}*).",
+      "",
+      "Pagar hoy te ayuda a mantener tu *buen historial crediticio*, evitar recargos y conservar tus beneficios activos. ¡Muchas gracias por tu preferencia!"
+    ].join("\n"),
+
+    puntual_cierre1B: [
+      "Hola *{nombre}* (Cliente: *{cliente_unico}*), buenas tardes. Te escribimos de *Banco Azteca de Honduras*. ⏰",
+      "",
+      "Te recordamos amablemente que hoy finaliza el plazo de tu pago puntual por *L {monto}* (saldo financiado: *L {saldo}*).",
+      "",
+      "Realiza tu abono hoy antes del cierre para mantener tu cuenta al día sin intereses moratorios. ¡Quedamos a tu orden!"
     ].join("\n"),
 
     urgente1B: [
