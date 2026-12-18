@@ -319,6 +319,7 @@
         <optgroup label="⏰ Seguimiento y Atraso">
           <option value="atraso_leve">Recordatorio de Atraso Leve (Evitar recargos)</option>
           <option value="promesa">Seguimiento de Promesa de Pago</option>
+          <option value="compromiso_incumplido">⚠️ Compromiso Incumplido (No se ha cumplido)</option>
           <option value="embargo">🔒 Embargos (Notificación Fuerte de Cobro y Embargo)</option>
         </optgroup>
       </select>
@@ -399,6 +400,7 @@
           </optgroup>
           <optgroup label="⏰ Seguimiento y Atraso">
             <option value="urgente1B">Recordatorio Urgente de Pago</option>
+            <option value="compromiso_incumplido1B">⚠️ Compromiso Incumplido (No se ha cumplido)</option>
             <option value="embargo1B">Embargos (Notificación Fuerte de Cobro y Embargo)</option>
           </optgroup>
         </select>
@@ -502,9 +504,6 @@
   limpiarDatosViejos();
 
   // === SEMÁFORO POR SEMANAS DE ATRASO ===
-  // 2 a 3 semanas -> verde
-  // 4 a 6 semanas -> amarillo
-  // 6 semanas en adelante -> rojo (prioridad)
   function obtenerSemaforoSemanas(semanasNum) {
     var n = Number(semanasNum);
     if (isNaN(n) || n < 2) {
@@ -524,7 +523,6 @@
         badgeTexto: "🟡 4–6 sem"
       };
     }
-    // 6 semanas o más: prioridad roja
     return {
       nivel: "sem-rojo",
       badgeClass: "badge-rojo",
@@ -538,7 +536,6 @@
     if (!isNaN(num)) {
       return { texto: String(raw).trim(), num: num };
     }
-    // Busca algún campo numérico que represente semanas si no coincide exacto
     var claves = Object.keys(fila);
     for (var i = 0; i < claves.length; i++) {
       var k = claves[i].toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
@@ -691,6 +688,17 @@
       "Te escribimos para darte seguimiento amable a tu compromiso de pago por *L {monto}* acordado para el día de *{dia}* (saldo financiado: *L {saldo}*).",
       "",
       "Agradecemos mucho tu puntualidad y responsabilidad."
+    ].join("\n"),
+
+    compromiso_incumplido: [
+      "⚠️ *RECORDATORIO DE COMPROMISO INCUMPLIDO - BANCO AZTECA DE HONDURAS*",
+      "",
+      "Hola *{nombre}*, te saludamos de *Banco Azteca de Honduras*. Registramos que el compromiso de pago acordado para el día *{dia}* aún *no se ha visto reflejado* en tu cuenta ({semanas} semana(s) de atraso).",
+      "",
+      "📌 *Pago requerido hasta hoy:* L {monto}",
+      "💼 *Saldo total/financiado:* L {saldo}",
+      "",
+      "Es muy importante regularizar este acuerdo a la brevedad para evitar que el atraso siga escalando, se generen más recargos y se afecte tu historial crediticio. ¿A qué hora de hoy puedes realizar tu abono para dejar constancia? Quedamos atentos a tu comprobante."
     ].join("\n"),
 
     embargo: [
@@ -998,6 +1006,17 @@
       "Te informamos que tu cuenta registra un pago requerido pendiente de *L {monto}* sobre un saldo financiado de *L {saldo}*.",
       "",
       "Te invitamos a realizar tu abono el día de hoy para evitar intereses moratorios y mantener tus beneficios activos. Quedamos atentos."
+    ].join("\n"),
+
+    compromiso_incumplido1B: [
+      "⚠️ *RECORDATORIO DE COMPROMISO INCUMPLIDO - BANCO AZTECA DE HONDURAS*",
+      "",
+      "Hola *{nombre}* (Cliente Único: *{cliente_unico}*), te saludamos de *Banco Azteca de Honduras*. Registramos que el compromiso de pago acordado aún *no se ha visto reflejado* en tu cuenta.",
+      "",
+      "📌 *Pago requerido hasta hoy:* L {monto}",
+      "💼 *Saldo total/financiado:* L {saldo}",
+      "",
+      "Es importante regularizar este acuerdo a la brevedad para evitar que el atraso siga escalando y afectar tu historial crediticio. ¿A qué hora de hoy puedes realizar tu abono para dejar constancia? Quedamos atentos."
     ].join("\n"),
 
     embargo1B: [
